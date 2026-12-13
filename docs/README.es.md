@@ -6,6 +6,8 @@
 
 **Convierte cualquier proyector inteligente en un muro vivo de 100 pulgadas y escenario de fiesta multijugador — controlado al instante desde teléfonos vía código QR, sin instalar apps ni usar la nube.**
 
+[**🌐 Sitio Oficial**](https://huseyinyalciinn.github.io/projector-living-wall-studio/) · [**🔒 Seguridad**](../SECURITY.md) · [**🤝 Contribuir**](../CONTRIBUTING.md)
+
 </div>
 
 ![Arquitectura](../screenshots/architecture.svg)

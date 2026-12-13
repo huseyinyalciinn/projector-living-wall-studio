@@ -9,6 +9,8 @@
 [![Lisans: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
 [![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-339933.svg)](../package.json)
 
+[**🌐 Canlı Vitrin**](https://huseyinyalciinn.github.io/projector-living-wall-studio/) · [**🚀 Hızlı Başlangıç**](#-hızlı-başlangıç) · [**🔒 Güvenlik Modeli**](../SECURITY.md) · [**🤝 Katkı Rehberi**](../CONTRIBUTING.md)
+
 </div>
 
 ![Projektör Duvar Stüdyosu Mimarisi](../screenshots/architecture.svg)

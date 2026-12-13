@@ -6,6 +6,8 @@
 
 **Verwandle jeden Smart-Beamer in eine lebendige 100-Zoll-Wandinstallation und Multiplayer-Partybühne — sofort per QR-Code vom Smartphone steuerbar, ganz ohne App-Installation und Cloud.**
 
+[**🌐 Live-Showcase**](https://huseyinyalciinn.github.io/projector-living-wall-studio/) · [**🔒 Sicherheit**](../SECURITY.md) · [**🤝 Mitwirken**](../CONTRIBUTING.md)
+
 </div>
 
 ![Architektur](../screenshots/architecture.svg)

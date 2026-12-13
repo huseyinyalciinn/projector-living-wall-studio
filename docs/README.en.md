@@ -6,7 +6,7 @@
 
 **Turn any smart projector into a 100-inch living wall installation and multiplayer party stage — controlled instantly from phones via QR code, with zero app installs and zero cloud.**
 
-> The full English documentation lives in the repository root: [README.md](../README.md).
+> The full English documentation lives in the repository root: [README.md](../README.md) · [🌐 Live Showcase](https://huseyinyalciinn.github.io/projector-living-wall-studio/).
 
 </div>
 

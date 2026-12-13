@@ -6,6 +6,8 @@
 
 **Transformez n'importe quel projecteur connecté en un mur vivant de 100 pouces et une scène multijoueur — contrôlé instantanément par QR code depuis les téléphones, sans application ni cloud.**
 
+[**🌐 Vitrine en ligne**](https://huseyinyalciinn.github.io/projector-living-wall-studio/) · [**🔒 Sécurité**](../SECURITY.md) · [**🤝 Contribuer**](../CONTRIBUTING.md)
+
 </div>
 
 ![Architecture](../screenshots/architecture.svg)

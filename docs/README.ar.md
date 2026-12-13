@@ -6,6 +6,8 @@
 
 **حوّل أي جهاز عرض ذكي إلى جدار حيّ بقياس 100 بوصة وساحة ألعاب جماعية — يتم التحكم بها فوراً عبر رمز QR من الهواتف دون تثبيت أي تطبيق ودون سحابة.**
 
+[**🌐 الموقع المباشر**](https://huseyinyalciinn.github.io/projector-living-wall-studio/) · [**🔒 الأمان**](../SECURITY.md) · [**🤝 المساهمة**](../CONTRIBUTING.md)
+
 </div>
 
 ![البنية المعمارية](../screenshots/architecture.svg)

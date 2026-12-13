@@ -5,6 +5,24 @@
   "type": "module",
   "license": "MIT",
   "author": "Hüseyin Yalçın (https://x.com/Huseyinyallcin)",
+  "homepage": "https://huseyinyalciinn.github.io/projector-living-wall-studio/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huseyinyalciinn/projector-living-wall-studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/huseyinyalciinn/projector-living-wall-studio/issues"
+  },
+  "keywords": [
+    "projector",
+    "living-wall",
+    "interactive-art",
+    "websocket",
+    "qrcode",
+    "party-game",
+    "music-visualizer",
+    "light-gun"
+  ],
   "engines": {
     "node": ">=18"
   },

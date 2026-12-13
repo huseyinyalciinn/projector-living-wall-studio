@@ -6,6 +6,8 @@
 
 **把任何智能投影仪变成 100 英寸实时互动墙与多人派对舞台 —— 手机扫码即连，无需安装 App，无需云端服务器。**
 
+[**🌐 在线展示页**](https://huseyinyalciinn.github.io/projector-living-wall-studio/) · [**🔒 安全模型**](../SECURITY.md) · [**🤝 参与贡献**](../CONTRIBUTING.md)
+
 </div>
 
 ![架构图](../screenshots/architecture.svg)

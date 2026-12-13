@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-339933.svg)](package.json)
 
-[**🚀 Quick Start**](#-quick-start) · [**🎮 5 Interactive Modes**](#-5-interactive-modes) · [**🔒 Security Model**](SECURITY.md) · [**🤝 Contributing**](CONTRIBUTING.md)
+[**🌐 Live Showcase**](https://huseyinyalciinn.github.io/projector-living-wall-studio/) · [**🚀 Quick Start**](#-quick-start) · [**🎮 5 Interactive Modes**](#-5-interactive-modes) · [**🔒 Security Model**](SECURITY.md) · [**🤝 Contributing**](CONTRIBUTING.md)
 
 </div>
 

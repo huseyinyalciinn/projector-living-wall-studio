@@ -6,6 +6,8 @@
 
 **スマートプロジェクターを 100 インチの動く壁面アート＆マルチプレイヤー・パーティーステージへ — アプリ不要・クラウド不要、スマホで QR コードを読み取るだけ。**
 
+[**🌐 ライブ紹介ページ**](https://huseyinyalciinn.github.io/projector-living-wall-studio/) · [**🔒 セキュリティ**](../SECURITY.md) · [**🤝 貢献ガイド**](../CONTRIBUTING.md)
+
 </div>
 
 ![アーキテクチャ](../screenshots/architecture.svg)
