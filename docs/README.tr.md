@@ -1,0 +1,50 @@
+<div align="center">
+
+🌐 **Dil / Language:** [🇹🇷 Türkçe](README.tr.md) | [🇬🇧 English](../README.md) | [🇩🇪 Deutsch](README.de.md) | [🇪🇸 Español](README.es.md) | [🇫🇷 Français](README.fr.md) | [🇸🇦 العربية](README.ar.md) | [🇨🇳 中文](README.zh.md) | [🇯🇵 日本語](README.ja.md)
+
+# 📽️ Projektör Yaşayan Duvar Stüdyosu
+
+**Herhangi bir akıllı projektörü 100 inçlik yaşayan bir duvar enstalasyonuna ve çok oyunculu parti sahnesine dönüştürün — uygulama kurmadan, bulut olmadan, yalnızca telefonla QR kod okutarak.**
+
+[![Lisans: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
+[![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-339933.svg)](../package.json)
+
+</div>
+
+![Projektör Duvar Stüdyosu Mimarisi](../screenshots/architecture.svg)
+
+## 🎮 İçindeki 5 İnteraktif Mod
+
+1. **🌌 Gerçek Zamanlı Yaşayan Duvar Portalı:** Seçtiğiniz şehrin anlık hava durumunu ve günün saatini çekerek kemerli dev bir duvar portalı içinde gece/gündüz, yağmur, fırtına, şimşek ve kar atmosferi oluşturur. `#000000` gerçek siyah çerçeve sayesinde karanlık odada yalnızca portal duvarda süzülür.
+2. **🪟 Sahte Pencere Koleksiyonu:** *Cyberpunk Tokyo Yağmuru*, *İsviçre Alpleri Gece Treni*, *Uluslararası Uzay İstasyonu (ISS)*, *Akdeniz Gün Batımı* ve *Kuzey Işıkları Dağ Kulübesi*.
+3. **🎵 60 FPS Müzik Görselleştirici:** 4 farklı gerçek zamanlı shader sahnesi (*Warp Neon Tünel*, *Süpernova Mandala*, *Synthwave Ekolayzer*, *Parçacık Fırtınası*), 3 dahili sentezleyici ritim motoru ve canlı mikrofon FFT senkronu.
+4. **🎨 QR Kodlu Ortak Duvar Çizimi & "Çiz-Bil" Oyunu:** Duvardaki QR kodu okutan herkes kendi telefonundan aynı anda 100 inçlik duvara neon fırçalarla resim çizebilir veya Türkçe gizli kelimelerle **Çiz & Bil (Pictionary)** oynayabilir.
+5. **🔫 Telefon Işık Tabancası (Light Gun):** Telefonunuzu duvara doğrultarak (Jiroskop veya 120Hz Lazer Dokunmatik Ped ile) uçan neon ördekleri ve dronları vurabileceğiniz çok oyunculu nişan arenası.
+
+## 🚀 Hızlı Başlangıç
+
+```bash
+git clone https://github.com/huseyinyalciinn/projector-living-wall-studio.git
+cd projector-living-wall-studio
+npm install
+npm start
+```
+
+- **Windows'ta:** Klasördeki `Projeksiyonu_Baslat.bat` dosyasına çift tıklayabilirsiniz.
+- **Projektör / TV tarayıcısında:** `http://<BILGISAYAR_IP>:3080/` adresini açın.
+- **Telefonlarda:** Duvardaki QR kodu okutun (veya `http://<BILGISAYAR_IP>:3080/phone` adresine girin).
+
+> **Windows Güvenlik Duvarı notu:** İlk çalıştırmada Node.js için **Özel Ağlar (Private Networks)** iznini onaylamanız telefonların bağlanabilmesi için yeterlidir.
+
+## 🧪 Doğrulama Testi
+
+Sunucu çalışırken ikinci bir terminalde:
+
+```bash
+npm test
+```
+
+---
+
+👨‍💻 **Hüseyin Yalçın tarafından geliştirilmiştir** · Lisans: [MIT](../LICENSE)
+🌐 [yalcinailesi.org.tr](https://yalcinailesi.org.tr) · 𝕏 [@Huseyinyallcin](https://x.com/Huseyinyallcin) · 💻 [GitHub](https://github.com/huseyinyalciinn) · ✉️ [huseyinyalciinn@gmail.com](mailto:huseyinyalciinn@gmail.com)

@@ -1,0 +1,66 @@
+<div align="center">
+
+🌐 **Language / Dil:** [🇹🇷 Türkçe](docs/README.tr.md) | [🇬🇧 English](README.md) | [🇩🇪 Deutsch](docs/README.de.md) | [🇪🇸 Español](docs/README.es.md) | [🇫🇷 Français](docs/README.fr.md) | [🇸🇦 العربية](docs/README.ar.md) | [🇨🇳 中文](docs/README.zh.md) | [🇯🇵 日本語](docs/README.ja.md)
+
+# 📽️ Projector Living Wall Studio
+
+**Turn any smart projector into a 100-inch living wall installation and multiplayer party stage — controlled instantly from phones via QR code, with zero app installs and zero cloud.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js >= 18](https://img.shields.io/badge/Node.js-%3E%3D18-339933.svg)](package.json)
+
+[**🚀 Quick Start**](#-quick-start) · [**🎮 5 Interactive Modes**](#-5-interactive-modes) · [**🔒 Security Model**](SECURITY.md) · [**🤝 Contributing**](CONTRIBUTING.md)
+
+</div>
+
+![Projector Living Wall Studio Architecture](screenshots/architecture.svg)
+
+## 🎮 5 Interactive Modes
+
+1. **🌌 Real-Time Living Wall Portal** — Fetches live weather and time of day for your city to render day/night cycles, rain, lightning storms, and snowfall inside an arched wall portal. True-black (`#000000`) framing makes the portal float seamlessly on a dark room wall.
+2. **🪟 Fake Window Collection** — Instant atmospheric views: *Cyberpunk Tokyo Rain*, *Swiss Alps Night Train*, *International Space Station (ISS)*, *Mediterranean Sunset*, and *Aurora Cabin*.
+3. **🎵 60 FPS Music Visualizer** — Four real-time shader scenes (*Warp Neon Tunnel*, *Supernova Mandala*, *Synthwave Equalizer*, *Particle Storm*), three built-in synth rhythm engines, and live microphone FFT sync.
+4. **🎨 QR Collaborative Wall Drawing & Pictionary** — Anyone in the room scans the wall QR code to draw simultaneously with neon brushes on the 100-inch wall or play multiplayer **Draw & Guess (Pictionary)**.
+5. **🔫 Phone Light Gun Arena** — Aim your phone at the wall (Gyroscope or 120 Hz Laser Touchpad) to shoot neon ducks and drones in a multiplayer arcade arena.
+
+## 🚀 Quick Start
+
+Requires **Node.js 18+** on your PC/laptop and any smart projector (or TV/browser) on the same Wi-Fi network.
+
+```bash
+git clone https://github.com/huseyinyalciinn/projector-living-wall-studio.git
+cd projector-living-wall-studio
+npm install
+npm start
+```
+
+- **On Windows:** You can also double-click `Projeksiyonu_Baslat.bat`.
+- **On your projector / TV browser:** Open `http://<YOUR_PC_LAN_IP>:3080/`
+- **On phones:** Scan the QR code displayed on the wall (or open `http://<YOUR_PC_LAN_IP>:3080/phone`).
+
+> **Windows Firewall note:** On first launch, allow Node.js on **Private Networks** so phones on your Wi-Fi can connect.
+
+### Optional Wireless ADB Auto-Launch
+
+Create a local (git-ignored) `projector.local.cmd` next to `Projeksiyonu_Baslat.bat`:
+
+```bat
+set PROJECTOR_IP=192.168.1.50
+```
+
+Place Android `platform-tools` (`adb.exe`) in `tools/` if you want the batch script to open the wall URL on your Android projector automatically.
+
+## 🧪 Verification & Smoke Test
+
+Start the server (`npm start`), then in another terminal run:
+
+```bash
+npm test
+```
+
+Verifies live WebSocket handshake, room state broadcast, collaborative drawing, aim, and light-gun shooting (`OK`).
+
+---
+
+👨‍💻 **Developed by Hüseyin Yalçın** · License: [MIT](LICENSE)
+🌐 [yalcinailesi.org.tr](https://yalcinailesi.org.tr) · 𝕏 [@Huseyinyallcin](https://x.com/Huseyinyallcin) · 💻 [GitHub](https://github.com/huseyinyalciinn) · ✉️ [huseyinyalciinn@gmail.com](mailto:huseyinyalciinn@gmail.com)

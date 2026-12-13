@@ -1,0 +1,579 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import QRCode from 'qrcode';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const PORT = Number(process.env.PORT || 3080);
+
+const PLAYER_COLORS = [
+  '#00F5D4',
+  '#FF2A85',
+  '#FEE440',
+  '#00BBF9',
+  '#FF6B35',
+  '#9B5DE5',
+  '#38B000',
+  '#FF9F1C'
+];
+
+const TURKISH_WORDS = [
+  'Uzayda Kebap',
+  'Uçan Halı',
+  'Korsan Kedi',
+  ' Kapadokya Balonu',
+  'Robot Garson',
+  'Denizaltı Kütüphanesi',
+  'Ejderha İtfaiyeci',
+  'Çay İçen Dinozor',
+  'Boğaz Köprüsü',
+  'Uyurgezer Penguen',
+  'Zaman Makinesi',
+  'Görünmez Pelerin',
+  'Sörf Yapan Köpekbalığı',
+  'Bulut Şatosu',
+  'Kutup Yıldızı',
+  'Disko Topu',
+  'Kamp Ateşi',
+  'Sihirli Lamba'
+].map((w) => w.trim());
+
+function getLanIp() {
+  const nets = os.networkInterfaces();
+  const candidates = [];
+  for (const [name, list] of Object.entries(nets)) {
+    if (!list) continue;
+    const lower = name.toLowerCase();
+    if (
+      lower.includes('wsl') ||
+      lower.includes('vethernet') ||
+      lower.includes('docker') ||
+      lower.includes('vmware') ||
+      lower.includes('virtual') ||
+      lower.includes('loopback')
+    ) {
+      continue;
+    }
+    for (const iface of list) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        const priority = iface.address.startsWith('192.168.')
+          ? 1
+          : iface.address.startsWith('10.')
+            ? 2
+            : 3;
+        candidates.push({ address: iface.address, priority });
+      }
+    }
+  }
+  candidates.sort((a, b) => a.priority - b.priority);
+  return candidates[0]?.address || '127.0.0.1';
+}
+
+// Shared studio state
+const state = {
+  mode: 'portal', // 'portal' | 'window' | 'visualizer' | 'draw' | 'lightgun'
+  windowScene: 0,
+  visualizerPreset: 0,
+  visualizerBeatStyle: 0,
+  portalCity: 'Istanbul',
+  portalWeatherOverride: 'live', // 'live' | 'clear' | 'rain' | 'storm' | 'snow'
+  showQrCorner: true,
+  wordChallenge: null // { word, drawerId, drawerName, masked }
+};
+
+let strokes = []; // Max 800 strokes in memory
+let nextColorIdx = 0;
+const clients = new Map(); // ws -> { id, role, name, color, score, x, y }
+
+// Cached live weather
+let weatherCache = {
+  city: 'İstanbul',
+  temp: 18,
+  windSpeed: 12,
+  weatherCode: 1,
+  condition: 'clear', // 'clear' | 'cloudy' | 'rain' | 'storm' | 'snow'
+  description: 'Açık ve Berrak',
+  fetchedAt: 0
+};
+
+function mapWmoCode(code) {
+  if (code === 0 || code === 1) return { condition: 'clear', description: 'Açık Gökyüzü' };
+  if (code === 2 || code === 3 || code === 45 || code === 48) {
+    return { condition: 'cloudy', description: 'Parçalı Bulutlu' };
+  }
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+    return { condition: 'rain', description: 'Yağmurlu' };
+  }
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+    return { condition: 'snow', description: 'Kar Yağışlı' };
+  }
+  if (code >= 95) {
+    return { condition: 'storm', description: 'Gök Gürültülü Fırtına' };
+  }
+  return { condition: 'clear', description: 'Açık' };
+}
+
+async function fetchLiveWeather(cityQuery = 'Istanbul') {
+  const now = Date.now();
+  if (
+    now - weatherCache.fetchedAt < 10 * 60 * 1000 &&
+    weatherCache.query?.toLowerCase() === cityQuery.toLowerCase()
+  ) {
+    return weatherCache;
+  }
+  try {
+    let lat = 41.0082;
+    let lon = 28.9784;
+    let resolvedName = 'İstanbul';
+
+    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityQuery)}&count=1&language=tr&format=json`;
+    const geoRes = await fetch(geoUrl, { signal: AbortSignal.timeout(4000) });
+    if (geoRes.ok) {
+      const geoData = await geoRes.json();
+      if (geoData.results && geoData.results.length > 0) {
+        lat = geoData.results[0].latitude;
+        lon = geoData.results[0].longitude;
+        resolvedName = geoData.results[0].name;
+      }
+    }
+
+    const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto`;
+    const wxRes = await fetch(wxUrl, { signal: AbortSignal.timeout(4000) });
+    if (wxRes.ok) {
+      const wxData = await wxRes.json();
+      const cur = wxData.current;
+      const mapped = mapWmoCode(cur.weather_code);
+      weatherCache = {
+        query: cityQuery,
+        city: resolvedName,
+        temp: Math.round(cur.temperature_2m),
+        windSpeed: Math.round(cur.wind_speed_10m),
+        weatherCode: cur.weather_code,
+        condition: mapped.condition,
+        description: mapped.description,
+        fetchedAt: now
+      };
+    }
+  } catch {
+    weatherCache.fetchedAt = now - 8 * 60 * 1000;
+  }
+  return weatherCache;
+}
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon'
+};
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const hostHeader = req.headers.host || `${getLanIp()}:${PORT}`;
+    const url = new URL(req.url || '/', `http://${hostHeader}`);
+
+    if (url.pathname === '/api/info') {
+      const lanIp = getLanIp();
+      const phoneUrl = `http://${lanIp}:${PORT}/phone`;
+      const wallUrl = `http://${lanIp}:${PORT}/`;
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ lanIp, port: PORT, phoneUrl, wallUrl, state }));
+      return;
+    }
+
+    if (url.pathname === '/api/qr') {
+      const lanIp = getLanIp();
+      const target = url.searchParams.get('text') || `http://${lanIp}:${PORT}/phone`;
+      const svg = await QRCode.toString(target, {
+        type: 'svg',
+        margin: 1,
+        color: { dark: '#FFFFFF', light: '#00000000' }
+      });
+      res.writeHead(200, {
+        'Content-Type': 'image/svg+xml',
+        'Cache-Control': 'no-cache'
+      });
+      res.end(svg);
+      return;
+    }
+
+    if (url.pathname === '/api/weather') {
+      const city = url.searchParams.get('city') || state.portalCity || 'Istanbul';
+      const wx = await fetchLiveWeather(city);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(wx));
+      return;
+    }
+
+    let relPath = url.pathname;
+    if (relPath === '/' || relPath === '/wall') relPath = '/wall.html';
+    if (relPath === '/phone' || relPath === '/controller') relPath = '/phone.html';
+
+    const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
+    const filePath = path.join(PUBLIC_DIR, safePath);
+
+    if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Bulunamadı');
+      return;
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'Cache-Control': 'no-store'
+    });
+    fs.createReadStream(filePath).pipe(res);
+  } catch (err) {
+    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Sunucu hatası: ' + err.message);
+  }
+});
+
+const wss = new WebSocketServer({ server });
+
+function getPlayersSnapshot() {
+  const list = [];
+  for (const c of clients.values()) {
+    if (c.role === 'phone') {
+      list.push({
+        id: c.id,
+        name: c.name,
+        color: c.color,
+        score: c.score,
+        x: c.x,
+        y: c.y
+      });
+    }
+  }
+  return list;
+}
+
+function broadcast(payload, excludeWs = null, targetRole = null) {
+  const raw = JSON.stringify(payload);
+  for (const [ws, info] of clients.entries()) {
+    if (ws === excludeWs || ws.readyState !== 1) continue;
+    if (targetRole && info.role !== targetRole) continue;
+    ws.send(raw);
+  }
+}
+
+function maskWord(word) {
+  return word
+    .split(' ')
+    .map((part) => Array.from(part).map(() => '_').join(' '))
+    .join('   ');
+}
+
+wss.on('connection', (ws) => {
+  const id = Math.random().toString(36).slice(2, 9);
+  const color = PLAYER_COLORS[nextColorIdx % PLAYER_COLORS.length];
+  nextColorIdx += 1;
+
+  const clientInfo = {
+    id,
+    role: 'phone',
+    name: `Oyuncu ${nextColorIdx}`,
+    color,
+    score: 0,
+    x: 0.5,
+    y: 0.5
+  };
+  clients.set(ws, clientInfo);
+
+  ws.on('message', async (buf) => {
+    let msg;
+    try {
+      msg = JSON.parse(buf.toString());
+    } catch {
+      return;
+    }
+
+    switch (msg.type) {
+      case 'hello': {
+        clientInfo.role = msg.role === 'wall' ? 'wall' : 'phone';
+        if (msg.name && typeof msg.name === 'string') {
+          clientInfo.name = msg.name.slice(0, 18);
+        }
+        ws.send(
+          JSON.stringify({
+            type: 'welcome',
+            self: clientInfo,
+            state: {
+              ...state,
+              wordChallenge: state.wordChallenge
+                ? {
+                    drawerId: state.wordChallenge.drawerId,
+                    drawerName: state.wordChallenge.drawerName,
+                    masked: state.wordChallenge.masked
+                  }
+                : null
+            },
+            players: getPlayersSnapshot(),
+            strokes: clientInfo.role === 'wall' ? strokes : []
+          })
+        );
+        broadcast({ type: 'players', players: getPlayersSnapshot() });
+        break;
+      }
+
+      case 'set_name': {
+        if (typeof msg.name === 'string' && msg.name.trim()) {
+          clientInfo.name = msg.name.trim().slice(0, 18);
+          broadcast({ type: 'players', players: getPlayersSnapshot() });
+        }
+        break;
+      }
+
+      case 'set_mode': {
+        const valid = ['portal', 'window', 'visualizer', 'draw', 'lightgun'];
+        if (valid.includes(msg.mode)) {
+          state.mode = msg.mode;
+          broadcast({ type: 'state', state: getPublicState() });
+        }
+        break;
+      }
+
+      case 'update_state': {
+        if (typeof msg.windowScene === 'number') state.windowScene = msg.windowScene;
+        if (typeof msg.visualizerPreset === 'number') state.visualizerPreset = msg.visualizerPreset;
+        if (typeof msg.visualizerBeatStyle === 'number') state.visualizerBeatStyle = msg.visualizerBeatStyle;
+        if (typeof msg.showQrCorner === 'boolean') state.showQrCorner = msg.showQrCorner;
+        if (typeof msg.portalWeatherOverride === 'string') {
+          state.portalWeatherOverride = msg.portalWeatherOverride;
+        }
+        if (typeof msg.portalCity === 'string' && msg.portalCity.trim()) {
+          state.portalCity = msg.portalCity.trim().slice(0, 30);
+          const wx = await fetchLiveWeather(state.portalCity);
+          broadcast({ type: 'weather', weather: wx }, null, 'wall');
+        }
+        broadcast({ type: 'state', state: getPublicState() });
+        break;
+      }
+
+      case 'wall_action': {
+        broadcast({ type: 'wall_action', action: msg.action, value: msg.value }, null, 'wall');
+        break;
+      }
+
+      case 'draw_segment': {
+        const seg = {
+          strokeId: String(msg.strokeId || id),
+          playerId: clientInfo.id,
+          playerName: clientInfo.name,
+          x0: Number(msg.x0) || 0,
+          y0: Number(msg.y0) || 0,
+          x1: Number(msg.x1) || 0,
+          y1: Number(msg.y1) || 0,
+          color: typeof msg.color === 'string' ? msg.color : clientInfo.color,
+          size: Math.min(48, Math.max(2, Number(msg.size) || 6)),
+          neon: Boolean(msg.neon)
+        };
+        clientInfo.x = seg.x1;
+        clientInfo.y = seg.y1;
+        strokes.push(seg);
+        if (strokes.length > 2500) strokes = strokes.slice(-2000);
+        broadcast({ type: 'draw_segment', seg }, ws, 'wall');
+        break;
+      }
+
+      case 'draw_stamp': {
+        const stamp = {
+          strokeId: `stamp_${Date.now()}_${id}`,
+          playerId: clientInfo.id,
+          emoji: String(msg.emoji || '✨').slice(0, 4),
+          x: Number(msg.x) || 0.5,
+          y: Number(msg.y) || 0.5,
+          size: Math.min(120, Math.max(28, Number(msg.size) || 64))
+        };
+        strokes.push(stamp);
+        broadcast({ type: 'draw_stamp', stamp }, null, 'wall');
+        break;
+      }
+
+      case 'draw_undo': {
+        // Remove last strokeId belonging to this player
+        let targetStrokeId = null;
+        for (let i = strokes.length - 1; i >= 0; i--) {
+          if (strokes[i].playerId === clientInfo.id) {
+            targetStrokeId = strokes[i].strokeId;
+            break;
+          }
+        }
+        if (targetStrokeId) {
+          strokes = strokes.filter((s) => s.strokeId !== targetStrokeId);
+          broadcast({ type: 'draw_rebuild', strokes }, null, 'wall');
+        }
+        break;
+      }
+
+      case 'draw_clear': {
+        strokes = [];
+        state.wordChallenge = null;
+        broadcast({ type: 'draw_clear' });
+        broadcast({ type: 'state', state: getPublicState() });
+        break;
+      }
+
+      case 'new_word': {
+        const word = TURKISH_WORDS[Math.floor(Math.random() * TURKISH_WORDS.length)];
+        state.wordChallenge = {
+          word,
+          drawerId: clientInfo.id,
+          drawerName: clientInfo.name,
+          masked: maskWord(word)
+        };
+        ws.send(JSON.stringify({ type: 'secret_word', word }));
+        broadcast({ type: 'state', state: getPublicState() });
+        break;
+      }
+
+      case 'guess_word': {
+        if (!state.wordChallenge || typeof msg.guess !== 'string') break;
+        const cleanGuess = msg.guess.trim().toLocaleLowerCase('tr-TR');
+        const cleanTarget = state.wordChallenge.word.toLocaleLowerCase('tr-TR');
+        if (cleanGuess === cleanTarget) {
+          clientInfo.score += 100;
+          const solvedWord = state.wordChallenge.word;
+          state.wordChallenge = null;
+          broadcast({
+            type: 'word_solved',
+            winnerName: clientInfo.name,
+            winnerColor: clientInfo.color,
+            word: solvedWord
+          });
+          broadcast({ type: 'players', players: getPlayersSnapshot() });
+          broadcast({ type: 'state', state: getPublicState() });
+        } else {
+          broadcast(
+            {
+              type: 'guess_bubble',
+              playerName: clientInfo.name,
+              color: clientInfo.color,
+              guess: msg.guess.trim().slice(0, 28)
+            },
+            null,
+            'wall'
+          );
+        }
+        break;
+      }
+
+      case 'aim': {
+        clientInfo.x = Math.min(1, Math.max(0, Number(msg.x) || 0.5));
+        clientInfo.y = Math.min(1, Math.max(0, Number(msg.y) || 0.5));
+        broadcast(
+          {
+            type: 'aim',
+            id: clientInfo.id,
+            name: clientInfo.name,
+            color: clientInfo.color,
+            x: clientInfo.x,
+            y: clientInfo.y
+          },
+          ws,
+          'wall'
+        );
+        break;
+      }
+
+      case 'shoot': {
+        const sx = Math.min(1, Math.max(0, Number(msg.x ?? clientInfo.x)));
+        const sy = Math.min(1, Math.max(0, Number(msg.y ?? clientInfo.y)));
+        broadcast(
+          {
+            type: 'shoot',
+            id: clientInfo.id,
+            name: clientInfo.name,
+            color: clientInfo.color,
+            x: sx,
+            y: sy
+          },
+          null,
+          'wall'
+        );
+        break;
+      }
+
+      case 'hit_confirm': {
+        // Sent by wall when a player's shot hits a target
+        if (clientInfo.role !== 'wall') break;
+        for (const [pWs, pInfo] of clients.entries()) {
+          if (pInfo.id === msg.playerId) {
+            pInfo.score += Number(msg.points) || 10;
+            if (pWs.readyState === 1) {
+              pWs.send(JSON.stringify({ type: 'shot_hit', points: msg.points, combo: msg.combo }));
+            }
+            break;
+          }
+        }
+        broadcast({ type: 'players', players: getPlayersSnapshot() });
+        break;
+      }
+
+      case 'reset_scores': {
+        for (const pInfo of clients.values()) {
+          pInfo.score = 0;
+        }
+        broadcast({ type: 'players', players: getPlayersSnapshot() });
+        broadcast({ type: 'wall_action', action: 'reset_game' }, null, 'wall');
+        break;
+      }
+
+      case 'audio_fft': {
+        broadcast(
+          {
+            type: 'audio_fft',
+            bass: Number(msg.bass) || 0,
+            mid: Number(msg.mid) || 0,
+            treble: Number(msg.treble) || 0,
+            bins: Array.isArray(msg.bins) ? msg.bins.slice(0, 32) : []
+          },
+          ws,
+          'wall'
+        );
+        break;
+      }
+    }
+  });
+
+  ws.on('close', () => {
+    clients.delete(ws);
+    if (state.wordChallenge?.drawerId === id) {
+      state.wordChallenge = null;
+      broadcast({ type: 'state', state: getPublicState() });
+    }
+    broadcast({ type: 'players', players: getPlayersSnapshot() });
+  });
+});
+
+function getPublicState() {
+  return {
+    ...state,
+    wordChallenge: state.wordChallenge
+      ? {
+          drawerId: state.wordChallenge.drawerId,
+          drawerName: state.wordChallenge.drawerName,
+          masked: state.wordChallenge.masked
+        }
+      : null
+  };
+}
+
+server.listen(PORT, '0.0.0.0', () => {
+  const lanIp = getLanIp();
+  console.log('====================================================');
+  console.log(' PROJEKTOR YASAYAN DUVAR STUDYOSU AKTIF!');
+  console.log(` Duvar Ekrani (Projektor) : http://${lanIp}:${PORT}/`);
+  console.log(` Telefon Kumanda & Oyun   : http://${lanIp}:${PORT}/phone`);
+  console.log('====================================================');
+});

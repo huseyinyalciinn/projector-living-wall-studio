@@ -1,0 +1,19 @@
+{
+  "name": "projektor-duvar-studyosu",
+  "version": "1.0.0",
+  "description": "Turn any smart projector into a living, interactive wall controlled from phones via QR code (5 modes: living portal, fake window, music visualizer, shared drawing & Pictionary, light gun).",
+  "type": "module",
+  "license": "MIT",
+  "author": "Hüseyin Yalçın (https://x.com/Huseyinyallcin)",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test-ws.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  }
+}

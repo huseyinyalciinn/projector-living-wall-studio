@@ -1,0 +1,15 @@
+node_modules/
+# Local machine settings (projector IP etc.)
+projector.local.cmd
+.env
+.env.*
+!.env.example
+# Android platform-tools are Google binaries: download them yourself, do not redistribute
+tools/*.exe
+tools/*.dll
+# Internal working notes
+STATE.md
+BACKLOG.md
+EXPERIENCE.md
+RESEARCH_AND_DEV.md
+GEMINI.md
