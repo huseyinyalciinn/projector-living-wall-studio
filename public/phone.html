@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Duvar Stüdyosu Kumandası</title>
   <style>
     :root {
@@ -93,6 +93,20 @@
       background: rgba(0, 245, 212, 0.2);
       border-color: var(--accent);
       color: var(--accent);
+    }
+
+    #phoneNotice {
+      display: none;
+      background: rgba(254, 228, 64, 0.14);
+      border: 1px solid rgba(254, 228, 64, 0.45);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+    #phoneNotice.visible {
+      display: block;
     }
 
     .mode-tabs {
@@ -404,6 +418,8 @@
       <button type="button" class="chip-btn" id="resetScoresBtn">🔄 Skorları Sıfırla</button>
     </div>
   </section>
+
+  <div id="phoneNotice" role="status" aria-live="polite"></div>
 
   <script type="module" src="/phone.js"></script>
 </body>

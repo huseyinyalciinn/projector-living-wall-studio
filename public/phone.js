@@ -17,6 +17,18 @@ const fireBtn = document.getElementById('fireBtn');
 const gyroBtn = document.getElementById('gyroBtn');
 const hitFeedback = document.getElementById('hitFeedback');
 const micSyncBtn = document.getElementById('micSyncBtn');
+const phoneNotice = document.getElementById('phoneNotice');
+
+let noticeTimer = null;
+function showNotice(text, durationMs = 6000) {
+  if (!phoneNotice) return;
+  phoneNotice.textContent = text;
+  phoneNotice.classList.add('visible');
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {
+    phoneNotice.classList.remove('visible');
+  }, durationMs);
+}
 
 const COLORS = ['#00F5D4', '#FF2A85', '#FEE440', '#00BBF9', '#FF6B35', '#9B5DE5', '#FFFFFF'];
 
@@ -34,6 +46,16 @@ let appState = {
 let selectedColor = '#00F5D4';
 let useNeon = true;
 
+const COLOR_LABELS = {
+  '#00F5D4': 'Turkuaz',
+  '#FF2A85': 'Pembe',
+  '#FEE440': 'Sarı',
+  '#00BBF9': 'Mavi',
+  '#FF6B35': 'Turuncu',
+  '#9B5DE5': 'Mor',
+  '#FFFFFF': 'Beyaz'
+};
+
 // Build color swatches
 function renderSwatches() {
   const nodes = COLORS.map((c) => {
@@ -41,6 +63,8 @@ function renderSwatches() {
     b.type = 'button';
     b.className = 'swatch' + (c === selectedColor ? ' active' : '');
     b.style.background = c;
+    b.setAttribute('aria-label', `Renk seç: ${COLOR_LABELS[c] || c}`);
+    b.setAttribute('aria-pressed', String(c === selectedColor));
     b.addEventListener('click', () => {
       selectedColor = c;
       renderSwatches();
@@ -342,27 +366,43 @@ document.getElementById('resetScoresBtn').addEventListener('click', () => {
 // ============================================================================
 let micStream = null;
 let micTimer = null;
+let micAudioCtx = null;
 
-micSyncBtn.addEventListener('click', async () => {
+async function stopMicSync() {
   if (micStream) {
     micStream.getTracks().forEach((t) => t.stop());
     micStream = null;
-    clearInterval(micTimer);
-    micSyncBtn.classList.remove('active');
-    micSyncBtn.textContent = '🎙️ Ortam Müziğini Mikrofondan Senkronla';
+  }
+  clearInterval(micTimer);
+  micTimer = null;
+  if (micAudioCtx) {
+    try {
+      await micAudioCtx.close();
+    } catch {
+      // ignore close errors
+    }
+    micAudioCtx = null;
+  }
+  micSyncBtn.classList.remove('active');
+  micSyncBtn.textContent = '🎙️ Ortam Müziğini Mikrofondan Senkronla';
+}
+
+micSyncBtn.addEventListener('click', async () => {
+  if (micStream) {
+    await stopMicSync();
     return;
   }
 
   if (!navigator.mediaDevices?.getUserMedia) {
-    alert('Tarayıcı güvenlik kuralı gereği mikrofon senkronu PC tarayıcısından (http://localhost:3080/phone) açıldığında doğrudan çalışır. Duvardaki dahili Synth/Club ritimlerini ise hemen seçebilirsin!');
+    showNotice('Tarayıcı güvenlik kuralı gereği mikrofon senkronu PC tarayıcısından (http://localhost:3080/phone) açıldığında doğrudan çalışır. Duvardaki dahili Synth/Club ritimlerini ise hemen seçebilirsin!');
     return;
   }
 
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const actx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = actx.createMediaStreamSource(micStream);
-    const analyser = actx.createAnalyser();
+    micAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = micAudioCtx.createMediaStreamSource(micStream);
+    const analyser = micAudioCtx.createAnalyser();
     analyser.fftSize = 128;
     src.connect(analyser);
     const data = new Uint8Array(analyser.frequencyBinCount);
@@ -379,7 +419,8 @@ micSyncBtn.addEventListener('click', async () => {
       sendWs({ type: 'audio_fft', bass, mid, treble, bins });
     }, 45);
   } catch (err) {
-    alert('Mikrofon izni alınamadı: ' + err.message);
+    await stopMicSync();
+    showNotice('Mikrofon izni alınamadı: ' + err.message);
   }
 });
 
