@@ -365,6 +365,8 @@ function refreshWeatherHud() {
       ? `${weather.city} • Atmosfer: ${cond.toUpperCase()}`
       : `${weather.city} • ${weather.temp}°C • ${weather.description}`;
   wxText.textContent = label;
+  const wxAttr = document.getElementById('wxAttribution');
+  if (wxAttr) wxAttr.style.display = weather && weather.provider === 'off' ? 'none' : '';
 }
 
 function showToast(title, sub) {
