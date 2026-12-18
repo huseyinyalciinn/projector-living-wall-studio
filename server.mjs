@@ -609,6 +609,10 @@ wss.on('connection', (ws) => {
     }
   });
 
+  ws.on('error', () => {
+    // Prevent unhandled socket errors (e.g. maxPayload exceeded) from crashing the server
+  });
+
   ws.on('close', () => {
     clients.delete(ws);
     if (state.wordChallenge?.drawerId === id) {
@@ -639,14 +643,14 @@ server.on('error', (err) => {
     portRetries += 1;
     activePort += 1;
     console.warn(`Port ${activePort - 1} kullanımda, ${activePort} deneniyor...`);
-    server.listen(activePort, '0.0.0.0');
+    server.listen({ port: activePort, host: '0.0.0.0', exclusive: true });
     return;
   }
   console.error('Sunucu başlatılamadı:', err);
   process.exit(1);
 });
 
-server.listen(activePort, '0.0.0.0', () => {
+server.on('listening', () => {
   const lanIp = getLanIp();
   console.log('====================================================');
   console.log(' PROJEKTOR YASAYAN DUVAR STUDYOSU AKTIF!');
@@ -654,3 +658,5 @@ server.listen(activePort, '0.0.0.0', () => {
   console.log(` Telefon Kumanda & Oyun   : http://${lanIp}:${activePort}/phone`);
   console.log('====================================================');
 });
+
+server.listen({ port: activePort, host: '0.0.0.0', exclusive: true });
