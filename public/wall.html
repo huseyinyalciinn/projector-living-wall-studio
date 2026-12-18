@@ -102,6 +102,18 @@
       font-weight: 600;
     }
 
+    #wxAttribution {
+      margin-top: 4px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-decoration: none;
+      opacity: 0.78;
+    }
+    #wxAttribution:hover, #wxAttribution:focus-visible {
+      opacity: 1;
+      text-decoration: underline;
+    }
+
     #challengeBanner {
       display: none;
       align-items: center;
@@ -318,6 +330,7 @@
         <span id="wxIcon">✨</span>
         <span id="wxText">İstanbul • 18°C • Açık</span>
       </div>
+      <a id="wxAttribution" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a>
     </div>
 
     <div id="challengeBanner" class="hud-pill">

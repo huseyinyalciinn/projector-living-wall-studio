@@ -10,6 +10,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT || 3080);
+const WEATHER_PROVIDER =
+  (process.env.WEATHER_PROVIDER || 'open-meteo').toLowerCase() === 'off' ? 'off' : 'open-meteo';
 
 const PLAYER_COLORS = [
   '#00F5D4',
@@ -92,12 +94,13 @@ const clients = new Map(); // ws -> { id, role, name, color, score, x, y }
 
 // Cached live weather
 let weatherCache = {
+  provider: WEATHER_PROVIDER,
   city: 'İstanbul',
   temp: 18,
   windSpeed: 12,
   weatherCode: 1,
   condition: 'clear', // 'clear' | 'cloudy' | 'rain' | 'storm' | 'snow'
-  description: 'Açık ve Berrak',
+  description: WEATHER_PROVIDER === 'off' ? 'Çevrimdışı Mod' : 'Açık ve Berrak',
   fetchedAt: 0
 };
 
@@ -119,6 +122,19 @@ function mapWmoCode(code) {
 }
 
 async function fetchLiveWeather(cityQuery = 'Istanbul') {
+  if (WEATHER_PROVIDER === 'off') {
+    return {
+      provider: 'off',
+      query: cityQuery,
+      city: cityQuery || 'İstanbul',
+      temp: 18,
+      windSpeed: 0,
+      weatherCode: 0,
+      condition: 'clear',
+      description: 'Çevrimdışı Mod',
+      fetchedAt: Date.now()
+    };
+  }
   const now = Date.now();
   if (
     now - weatherCache.fetchedAt < 10 * 60 * 1000 &&
@@ -149,6 +165,7 @@ async function fetchLiveWeather(cityQuery = 'Istanbul') {
       const cur = wxData.current;
       const mapped = mapWmoCode(cur.weather_code);
       weatherCache = {
+        provider: 'open-meteo',
         query: cityQuery,
         city: resolvedName,
         temp: Math.round(cur.temperature_2m),
@@ -186,7 +203,7 @@ const server = http.createServer(async (req, res) => {
       const phoneUrl = `http://${lanIp}:${PORT}/phone`;
       const wallUrl = `http://${lanIp}:${PORT}/`;
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ lanIp, port: PORT, phoneUrl, wallUrl, state }));
+      res.end(JSON.stringify({ lanIp, port: PORT, phoneUrl, wallUrl, weatherProvider: WEATHER_PROVIDER, state }));
       return;
     }
 

@@ -46,6 +46,11 @@ Sunucu çalışırken ikinci bir terminalde:
 npm test
 ```
 
+## 🌤️ Hava Durumu Atfı & Ticari Dağıtım Kapısı
+
+- Portal modundaki canlı hava durumu [Open-Meteo](https://open-meteo.com/) üzerinden **CC BY 4.0** lisansı ile sağlanır (*Weather data by Open-Meteo.com*, yalnızca ticari olmayan kullanım içindir).
+- Dış hava durumu isteklerini tamamen kapatmak için `WEATHER_PROVIDER=off` (varsayılan: `open-meteo`) ortam değişkeni kullanılabilir. **Ticari dağıtımlarda `WEATHER_PROVIDER=off` kullanılması zorunludur.**
+
 ---
 
 👨‍💻 **Hüseyin Yalçın tarafından geliştirilmiştir** · Lisans: [MIT](../LICENSE)

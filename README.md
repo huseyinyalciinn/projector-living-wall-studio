@@ -60,6 +60,11 @@ npm test
 
 Verifies live WebSocket handshake, room state broadcast, collaborative drawing, aim, and light-gun shooting (`OK`).
 
+## 🌤️ Weather Data Attribution & Commercial Gate
+
+- Live weather in Portal mode uses [Open-Meteo](https://open-meteo.com/) under **CC BY 4.0** (*Weather data by Open-Meteo.com*, non-commercial use only).
+- Set `WEATHER_PROVIDER=open-meteo` (default) or `WEATHER_PROVIDER=off` to disable external weather requests completely. **Commercial distributions must set `WEATHER_PROVIDER=off`** (or replace with a commercially licensed provider).
+
 ---
 
 👨‍💻 **Developed by Hüseyin Yalçın** · License: [MIT](LICENSE)
