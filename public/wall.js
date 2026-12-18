@@ -542,7 +542,12 @@ function connectWs() {
   });
 
   ws.addEventListener('message', (ev) => {
-    const msg = JSON.parse(ev.data);
+    let msg;
+    try {
+      msg = JSON.parse(ev.data);
+    } catch {
+      return;
+    }
     switch (msg.type) {
       case 'welcome':
         appState = { ...appState, ...msg.state };

@@ -396,7 +396,12 @@ function connect() {
   });
 
   ws.addEventListener('message', (ev) => {
-    const msg = JSON.parse(ev.data);
+    let msg;
+    try {
+      msg = JSON.parse(ev.data);
+    } catch {
+      return;
+    }
     if (msg.type === 'welcome') {
       myInfo = msg.self;
       selectedColor = myInfo.color;

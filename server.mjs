@@ -10,8 +10,18 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT || 3080);
+let activePort = PORT;
+const MAX_PORT_RETRIES = 20;
 const WEATHER_PROVIDER =
   (process.env.WEATHER_PROVIDER || 'open-meteo').toLowerCase() === 'off' ? 'off' : 'open-meteo';
+const WINDOW_SCENE_COUNT = 5;
+const VISUALIZER_PRESET_COUNT = 4;
+const VISUALIZER_BEAT_STYLE_COUNT = 4;
+const VALID_WEATHER_OVERRIDES = new Set(['live', 'clear', 'rain', 'storm', 'snow']);
+const MAX_STROKES = 2500;
+const TRIM_STROKES = 2000;
+const MAX_WS_PAYLOAD = 64 * 1024; // 64 KB
+const MAX_QR_TEXT_LENGTH = 256;
 
 const PLAYER_COLORS = [
   '#00F5D4',
@@ -88,7 +98,7 @@ const state = {
   wordChallenge: null // { word, drawerId, drawerName, masked }
 };
 
-let strokes = []; // Max 800 strokes in memory
+let strokes = []; // Max MAX_STROKES (2500) strokes/stamps in memory
 let nextColorIdx = 0;
 const clients = new Map(); // ws -> { id, role, name, color, score, x, y }
 
@@ -193,23 +203,48 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
+function parseRequestUrl(req) {
+  const rawHost = typeof req.headers.host === 'string' ? req.headers.host.trim() : '';
+  const safeHost = /^[a-zA-Z0-9.\-:\[\]]+$/.test(rawHost) ? rawHost : `${getLanIp()}:${activePort}`;
+  try {
+    return new URL(req.url || '/', `http://${safeHost}`);
+  } catch {
+    return new URL('/', `http://127.0.0.1:${activePort}`);
+  }
+}
+
+function validateQrTarget(rawText) {
+  if (!rawText) return `http://${getLanIp()}:${activePort}/phone`;
+  if (rawText.length > MAX_QR_TEXT_LENGTH) return null;
+  try {
+    const parsed = new URL(rawText);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
-    const hostHeader = req.headers.host || `${getLanIp()}:${PORT}`;
-    const url = new URL(req.url || '/', `http://${hostHeader}`);
+    const url = parseRequestUrl(req);
 
     if (url.pathname === '/api/info') {
       const lanIp = getLanIp();
-      const phoneUrl = `http://${lanIp}:${PORT}/phone`;
-      const wallUrl = `http://${lanIp}:${PORT}/`;
+      const phoneUrl = `http://${lanIp}:${activePort}/phone`;
+      const wallUrl = `http://${lanIp}:${activePort}/`;
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ lanIp, port: PORT, phoneUrl, wallUrl, weatherProvider: WEATHER_PROVIDER, state }));
+      res.end(JSON.stringify({ lanIp, port: activePort, phoneUrl, wallUrl, weatherProvider: WEATHER_PROVIDER, state }));
       return;
     }
 
     if (url.pathname === '/api/qr') {
-      const lanIp = getLanIp();
-      const target = url.searchParams.get('text') || `http://${lanIp}:${PORT}/phone`;
+      const target = validateQrTarget(url.searchParams.get('text'));
+      if (!target) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: 'Invalid QR text parameter' }));
+        return;
+      }
       const svg = await QRCode.toString(target, {
         type: 'svg',
         margin: 1,
@@ -256,7 +291,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, maxPayload: MAX_WS_PAYLOAD });
 
 function getPlayersSnapshot() {
   const list = [];
@@ -361,11 +396,20 @@ wss.on('connection', (ws) => {
       }
 
       case 'update_state': {
-        if (typeof msg.windowScene === 'number') state.windowScene = msg.windowScene;
-        if (typeof msg.visualizerPreset === 'number') state.visualizerPreset = msg.visualizerPreset;
-        if (typeof msg.visualizerBeatStyle === 'number') state.visualizerBeatStyle = msg.visualizerBeatStyle;
+        if (typeof msg.windowScene === 'number' && Number.isFinite(msg.windowScene)) {
+          const v = Math.trunc(msg.windowScene);
+          if (v >= 0 && v < WINDOW_SCENE_COUNT) state.windowScene = v;
+        }
+        if (typeof msg.visualizerPreset === 'number' && Number.isFinite(msg.visualizerPreset)) {
+          const v = Math.trunc(msg.visualizerPreset);
+          if (v >= 0 && v < VISUALIZER_PRESET_COUNT) state.visualizerPreset = v;
+        }
+        if (typeof msg.visualizerBeatStyle === 'number' && Number.isFinite(msg.visualizerBeatStyle)) {
+          const v = Math.trunc(msg.visualizerBeatStyle);
+          if (v >= 0 && v < VISUALIZER_BEAT_STYLE_COUNT) state.visualizerBeatStyle = v;
+        }
         if (typeof msg.showQrCorner === 'boolean') state.showQrCorner = msg.showQrCorner;
-        if (typeof msg.portalWeatherOverride === 'string') {
+        if (typeof msg.portalWeatherOverride === 'string' && VALID_WEATHER_OVERRIDES.has(msg.portalWeatherOverride)) {
           state.portalWeatherOverride = msg.portalWeatherOverride;
         }
         if (typeof msg.portalCity === 'string' && msg.portalCity.trim()) {
@@ -398,7 +442,7 @@ wss.on('connection', (ws) => {
         clientInfo.x = seg.x1;
         clientInfo.y = seg.y1;
         strokes.push(seg);
-        if (strokes.length > 2500) strokes = strokes.slice(-2000);
+        if (strokes.length > MAX_STROKES) strokes = strokes.slice(-TRIM_STROKES);
         broadcast({ type: 'draw_segment', seg }, ws, 'wall');
         break;
       }
@@ -408,11 +452,12 @@ wss.on('connection', (ws) => {
           strokeId: `stamp_${Date.now()}_${id}`,
           playerId: clientInfo.id,
           emoji: String(msg.emoji || '✨').slice(0, 4),
-          x: Number(msg.x) || 0.5,
-          y: Number(msg.y) || 0.5,
+          x: Math.min(1, Math.max(0, Number(msg.x) || 0.5)),
+          y: Math.min(1, Math.max(0, Number(msg.y) || 0.5)),
           size: Math.min(120, Math.max(28, Number(msg.size) || 64))
         };
         strokes.push(stamp);
+        if (strokes.length > MAX_STROKES) strokes = strokes.slice(-TRIM_STROKES);
         broadcast({ type: 'draw_stamp', stamp }, null, 'wall');
         break;
       }
@@ -456,6 +501,7 @@ wss.on('connection', (ws) => {
 
       case 'guess_word': {
         if (!state.wordChallenge || typeof msg.guess !== 'string') break;
+        if (clientInfo.id === state.wordChallenge.drawerId) break;
         const cleanGuess = msg.guess.trim().toLocaleLowerCase('tr-TR');
         const cleanTarget = state.wordChallenge.word.toLocaleLowerCase('tr-TR');
         if (cleanGuess === cleanTarget) {
@@ -586,11 +632,25 @@ function getPublicState() {
   };
 }
 
-server.listen(PORT, '0.0.0.0', () => {
+let portRetries = 0;
+
+server.on('error', (err) => {
+  if (err && err.code === 'EADDRINUSE' && portRetries < MAX_PORT_RETRIES) {
+    portRetries += 1;
+    activePort += 1;
+    console.warn(`Port ${activePort - 1} kullanımda, ${activePort} deneniyor...`);
+    server.listen(activePort, '0.0.0.0');
+    return;
+  }
+  console.error('Sunucu başlatılamadı:', err);
+  process.exit(1);
+});
+
+server.listen(activePort, '0.0.0.0', () => {
   const lanIp = getLanIp();
   console.log('====================================================');
   console.log(' PROJEKTOR YASAYAN DUVAR STUDYOSU AKTIF!');
-  console.log(` Duvar Ekrani (Projektor) : http://${lanIp}:${PORT}/`);
-  console.log(` Telefon Kumanda & Oyun   : http://${lanIp}:${PORT}/phone`);
+  console.log(` Duvar Ekrani (Projektor) : http://${lanIp}:${activePort}/`);
+  console.log(` Telefon Kumanda & Oyun   : http://${lanIp}:${activePort}/phone`);
   console.log('====================================================');
 });
