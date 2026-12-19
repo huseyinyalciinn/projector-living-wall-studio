@@ -30,6 +30,7 @@ const VISUALIZER_PRESET_COUNT = 4;
 const VISUALIZER_BEAT_STYLE_COUNT = 4;
 const VALID_WEATHER_OVERRIDES = new Set(['live', 'clear', 'rain', 'storm', 'snow']);
 const VALID_PORTAL_MEDIA_MODES = new Set(['live', 'procedural', 'ai']);
+const VALID_LANGS = new Set(['tr', 'en']);
 const MAX_STROKES = 2500;
 const TRIM_STROKES = 2000;
 const MAX_WS_PAYLOAD = 64 * 1024; // 64 KB
@@ -46,26 +47,36 @@ const PLAYER_COLORS = [
   '#FF9F1C'
 ];
 
-const TURKISH_WORDS = [
-  'Uzayda Kebap',
-  'Uçan Halı',
-  'Korsan Kedi',
-  ' Kapadokya Balonu',
-  'Robot Garson',
-  'Denizaltı Kütüphanesi',
-  'Ejderha İtfaiyeci',
-  'Çay İçen Dinozor',
-  'Boğaz Köprüsü',
-  'Uyurgezer Penguen',
-  'Zaman Makinesi',
-  'Görünmez Pelerin',
-  'Sörf Yapan Köpekbalığı',
-  'Bulut Şatosu',
-  'Kutup Yıldızı',
-  'Disko Topu',
-  'Kamp Ateşi',
-  'Sihirli Lamba'
-].map((w) => w.trim());
+const WORDS_BY_LANG = {
+  tr: [
+    'Uzayda Kebap', 'Uçan Halı', 'Korsan Kedi', 'Kapadokya Balonu', 'Robot Garson',
+    'Denizaltı Kütüphanesi', 'Ejderha İtfaiyeci', 'Çay İçen Dinozor', 'Boğaz Köprüsü', 'Uyurgezer Penguen',
+    'Zaman Makinesi', 'Görünmez Pelerin', 'Sörf Yapan Köpekbalığı', 'Bulut Şatosu', 'Kutup Yıldızı',
+    'Disko Topu', 'Kamp Ateşi', 'Sihirli Lamba', 'Gitar Çalan Ahtapot', 'Kar Küresi',
+    'Dönerci Astronot', 'Kaykaycı Kaplumbağa', 'Şimşek Kılıcı', 'Yüzen Adalar', 'Kız Kulesi',
+    'Buzdolabı Pengueni', 'Paraşütçü Fil', 'Pamuk Şeker Bulutu', 'Mısır Piramidi', 'Deniz Feneri',
+    'Korsan Hazinesi', 'Uçan Bisiklet', 'Sihirbaz Şapkası', ' Dev Kardan Adam', 'Gökkuşağı Köprüsü',
+    'Kahve İçen Baykuş', 'Yanardağ Adası', 'Uzay İstasyonu', 'Rüzgar Gülü', 'Nostaljik Tramvay',
+    'Su Altı Şehri', 'Kutup Ayısı', 'Balonlu Zürafa', 'Işın Kılıcı', 'Pizza Kulesi',
+    'Çöl Kervanı', 'Buharlı Tren', 'Kelebek Vadisi', 'Güneş Tutulması', 'Yıldız Kayması',
+    'Korsan Gemisi', 'Akıllı Projektör', 'Kuzey Işıkları', 'Bambu Ormanı', 'Robot Köpek',
+    'Sıcak Hava Balonu', ' Altın Pusula', 'Kristal Mağara', 'Samuray Panda', 'Gece Treni'
+  ].map((w) => w.trim()),
+  en: [
+    'Space Kebab', 'Flying Carpet', 'Pirate Cat', 'Hot Air Balloon', 'Robot Waiter',
+    'Submarine Library', 'Firefighter Dragon', 'Dino Drinking Tea', 'Golden Gate Bridge', 'Sleepwalking Penguin',
+    'Time Machine', 'Invisibility Cloak', 'Surfing Shark', 'Cloud Castle', 'North Star',
+    'Disco Ball', 'Campfire', 'Magic Lamp', 'Guitar Octopus', 'Snow Globe',
+    'Skateboarding Turtle', 'Lightning Sword', 'Floating Islands', 'Lighthouse', 'Pirate Treasure',
+    'Flying Bicycle', 'Wizard Hat', 'Giant Snowman', 'Rainbow Bridge', 'Owl Drinking Coffee',
+    'Volcano Island', 'Space Station', 'Windmill', 'Vintage Streetcar', 'Underwater City',
+    'Polar Bear', 'Giraffe with Balloons', 'Laser Sword', 'Leaning Tower of Pisa', 'Desert Caravan',
+    'Steam Train', 'Solar Eclipse', 'Shooting Star', 'Pirate Ship', 'Smart Projector',
+    'Northern Lights', 'Bamboo Forest', 'Robot Dog', 'Golden Compass', 'Crystal Cave',
+    'Samurai Panda', 'Night Train', 'Astronaut DJ', 'Cyberpunk Taxi', 'Jellyfish Lantern',
+    'Treehouse Village', 'Moon Rollercoaster', 'Detective Fox', 'Ice Cream Truck', 'Paper Airplane'
+  ].map((w) => w.trim())
+};
 
 function getLanIp() {
   const nets = os.networkInterfaces();
@@ -100,6 +111,7 @@ function getLanIp() {
 
 // Shared studio state
 const state = {
+  lang: 'tr', // 'tr' | 'en'
   mode: 'portal', // 'portal' | 'window' | 'visualizer' | 'draw' | 'lightgun'
   windowScene: 0,
   visualizerPreset: 0,
@@ -144,7 +156,23 @@ async function refreshPortalMedia() {
 
 let strokes = []; // Max MAX_STROKES (2500) strokes/stamps in memory
 let nextColorIdx = 0;
-const clients = new Map(); // ws -> { id, role, name, color, score, x, y }
+const clients = new Map(); // ws -> { id, role, name, color, score, x, y, sessionToken }
+const sessionVault = new Map(); // sessionToken -> { name, color, score, updatedAt }
+let langAutoInitialized = false;
+
+function persistSession(info) {
+  if (!info?.sessionToken || info.role !== 'phone') return;
+  sessionVault.set(info.sessionToken, {
+    name: info.name,
+    color: info.color,
+    score: info.score,
+    updatedAt: Date.now()
+  });
+  if (sessionVault.size > 200) {
+    const oldestKey = sessionVault.keys().next().value;
+    if (oldestKey) sessionVault.delete(oldestKey);
+  }
+}
 
 // Cached live weather
 let weatherCache = {
@@ -507,9 +535,35 @@ wss.on('connection', (ws) => {
     switch (msg.type) {
       case 'hello': {
         clientInfo.role = msg.role === 'wall' ? 'wall' : 'phone';
-        if (msg.name && typeof msg.name === 'string') {
-          clientInfo.name = msg.name.slice(0, 18);
+        if (
+          !langAutoInitialized &&
+          typeof msg.preferredLang === 'string' &&
+          VALID_LANGS.has(msg.preferredLang)
+        ) {
+          state.lang = msg.preferredLang;
+          langAutoInitialized = true;
         }
+        if (
+          clientInfo.role === 'phone' &&
+          typeof msg.sessionToken === 'string' &&
+          /^[a-zA-Z0-9_-]{8,64}$/.test(msg.sessionToken)
+        ) {
+          clientInfo.sessionToken = msg.sessionToken;
+          const prev = sessionVault.get(msg.sessionToken);
+          if (prev) {
+            clientInfo.score = prev.score;
+            clientInfo.color = prev.color;
+            if (!msg.name) clientInfo.name = prev.name;
+          } else if (state.lang === 'en' && clientInfo.name.startsWith('Oyuncu ')) {
+            clientInfo.name = clientInfo.name.replace('Oyuncu ', 'Player ');
+          }
+        } else if (state.lang === 'en' && clientInfo.name.startsWith('Oyuncu ')) {
+          clientInfo.name = clientInfo.name.replace('Oyuncu ', 'Player ');
+        }
+        if (msg.name && typeof msg.name === 'string' && msg.name.trim()) {
+          clientInfo.name = msg.name.trim().slice(0, 18);
+        }
+        persistSession(clientInfo);
         ws.send(
           JSON.stringify({
             type: 'welcome',
@@ -544,6 +598,7 @@ wss.on('connection', (ws) => {
       case 'set_name': {
         if (typeof msg.name === 'string' && msg.name.trim()) {
           clientInfo.name = msg.name.trim().slice(0, 18);
+          persistSession(clientInfo);
           broadcast({ type: 'players', players: getPlayersSnapshot() });
         }
         break;
@@ -559,6 +614,10 @@ wss.on('connection', (ws) => {
       }
 
       case 'update_state': {
+        if (typeof msg.lang === 'string' && VALID_LANGS.has(msg.lang)) {
+          state.lang = msg.lang;
+          langAutoInitialized = true;
+        }
         if (typeof msg.windowScene === 'number' && Number.isFinite(msg.windowScene)) {
           const v = Math.trunc(msg.windowScene);
           if (v >= 0 && v < WINDOW_SCENE_COUNT) state.windowScene = v;
@@ -716,7 +775,8 @@ wss.on('connection', (ws) => {
       }
 
       case 'new_word': {
-        const word = TURKISH_WORDS[Math.floor(Math.random() * TURKISH_WORDS.length)];
+        const pool = WORDS_BY_LANG[state.lang] || WORDS_BY_LANG.tr;
+        const word = pool[Math.floor(Math.random() * pool.length)];
         state.wordChallenge = {
           word,
           drawerId: clientInfo.id,
@@ -731,10 +791,12 @@ wss.on('connection', (ws) => {
       case 'guess_word': {
         if (!state.wordChallenge || typeof msg.guess !== 'string') break;
         if (clientInfo.id === state.wordChallenge.drawerId) break;
-        const cleanGuess = msg.guess.trim().toLocaleLowerCase('tr-TR');
-        const cleanTarget = state.wordChallenge.word.toLocaleLowerCase('tr-TR');
+        const locale = state.lang === 'en' ? 'en-US' : 'tr-TR';
+        const cleanGuess = msg.guess.trim().toLocaleLowerCase(locale);
+        const cleanTarget = state.wordChallenge.word.toLocaleLowerCase(locale);
         if (cleanGuess === cleanTarget) {
           clientInfo.score += 100;
+          persistSession(clientInfo);
           const solvedWord = state.wordChallenge.word;
           state.wordChallenge = null;
           broadcast({
@@ -802,6 +864,7 @@ wss.on('connection', (ws) => {
         for (const [pWs, pInfo] of clients.entries()) {
           if (pInfo.id === msg.playerId) {
             pInfo.score += Number(msg.points) || 10;
+            persistSession(pInfo);
             if (pWs.readyState === 1) {
               pWs.send(JSON.stringify({ type: 'shot_hit', points: msg.points, combo: msg.combo }));
             }
@@ -815,6 +878,10 @@ wss.on('connection', (ws) => {
       case 'reset_scores': {
         for (const pInfo of clients.values()) {
           pInfo.score = 0;
+          persistSession(pInfo);
+        }
+        for (const saved of sessionVault.values()) {
+          saved.score = 0;
         }
         broadcast({ type: 'players', players: getPlayersSnapshot() });
         broadcast({ type: 'wall_action', action: 'reset_game' }, null, 'wall');

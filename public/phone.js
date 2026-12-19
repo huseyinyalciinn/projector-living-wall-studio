@@ -1,7 +1,10 @@
+import { UI_STRINGS, detectPreferredLang } from './i18n.js';
+
 const nameInput = document.getElementById('nameInput');
 const myColorDot = document.getElementById('myColorDot');
 const qrToggleBtn = document.getElementById('qrToggleBtn');
 const wallSoundBtn = document.getElementById('wallSoundBtn');
+const langToggleBtn = document.getElementById('langToggleBtn');
 
 const phoneDrawPad = document.getElementById('phoneDrawPad');
 const pctx = phoneDrawPad.getContext('2d');
@@ -39,6 +42,7 @@ const COLORS = ['#00F5D4', '#FF2A85', '#FEE440', '#00BBF9', '#FF6B35', '#9B5DE5'
 let ws = null;
 let myInfo = { id: '', name: '', color: '#00F5D4' };
 let appState = {
+  lang: detectPreferredLang(),
   mode: 'portal',
   windowScene: 0,
   visualizerPreset: 0,
@@ -55,6 +59,47 @@ let nanoBananaInfo = {
   dailyRemaining: 10
 };
 let aiBusy = false;
+let currentSecretWord = '';
+
+function tPack() {
+  return UI_STRINGS[appState.lang] || UI_STRINGS.tr;
+}
+
+function getOrCreateSessionToken() {
+  try {
+    let tok = localStorage.getItem('wall_session_token');
+    if (!tok || !/^[a-zA-Z0-9_-]{8,64}$/.test(tok)) {
+      tok =
+        (typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID().replace(/-/g, '')
+          : Math.random().toString(36).slice(2) + Date.now().toString(36));
+      localStorage.setItem('wall_session_token', tok);
+    }
+    return tok;
+  } catch {
+    return '';
+  }
+}
+
+// Screen Wake Lock so phone remote doesn't sleep mid-party game
+let wakeLockSentinel = null;
+async function acquireWakeLock() {
+  if (!navigator.wakeLock || document.visibilityState !== 'visible') return;
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request('screen');
+  } catch {
+    // unsupported or low battery saver mode
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (!wakeLockSentinel || wakeLockSentinel.released)) {
+    acquireWakeLock();
+  }
+});
+document.addEventListener('pointerdown', () => {
+  if (!wakeLockSentinel || wakeLockSentinel.released) acquireWakeLock();
+}, { once: true });
+acquireWakeLock();
 
 let selectedColor = '#00F5D4';
 let useNeon = true;
@@ -93,13 +138,33 @@ function sendWs(payload) {
 }
 
 function syncUi() {
+  const pack = tPack();
+  document.documentElement.lang = appState.lang || 'tr';
+  document.title = pack.phoneTitle;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const k = el.getAttribute('data-i18n');
+    if (pack[k] && typeof pack[k] === 'string') el.textContent = pack[k];
+  });
+  if (langToggleBtn) {
+    langToggleBtn.textContent = appState.lang === 'en' ? '🇬🇧 EN' : '🇹🇷 TR';
+  }
+  if (nameInput) nameInput.placeholder = pack.namePlaceholder;
+  const customCityEl = document.getElementById('customCityInput');
+  if (customCityEl) customCityEl.placeholder = pack.customCityPlaceholder;
+  if (guessInput) guessInput.placeholder = pack.guessPlaceholder;
+  if (micSyncBtn) micSyncBtn.textContent = micStream ? pack.micActive : pack.micIdle;
+  if (gyroBtn) gyroBtn.textContent = gyroActive ? pack.gyroCalibrated : pack.gyroBtn;
+  if (currentSecretWord && secretWordBox.classList.contains('visible')) {
+    secretWordBox.textContent = `${pack.secretWordPrefix} ${currentSecretWord}`;
+  }
+
   document.querySelectorAll('.tab-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === appState.mode);
   });
   document.querySelectorAll('.panel').forEach((p) => {
     p.classList.toggle('active', p.id === `panel-${appState.mode}`);
   });
-  qrToggleBtn.textContent = appState.showQrCorner ? 'QR Gizle' : 'QR Göster';
+  qrToggleBtn.textContent = appState.showQrCorner ? pack.qrHide : pack.qrShow;
 
   document.querySelectorAll('[data-win]').forEach((b) => {
     b.classList.toggle('active', Number(b.dataset.win) === appState.windowScene);
@@ -120,11 +185,11 @@ function syncUi() {
     nanoBananaBtn.disabled = aiBusy;
     nanoBananaBtn.classList.toggle('active', appState.portalMediaMode === 'ai' || !aiBusy);
     if (aiBusy) {
-      nanoBananaBtn.textContent = '🍌 Nano Banana sahneyi çiziyor (~5 sn)...';
+      nanoBananaBtn.textContent = pack.nbBusy;
     } else if (nanoBananaInfo.available) {
-      nanoBananaBtn.textContent = `🍌 Nano Banana AI Sahne Üret (${nanoBananaInfo.dailyRemaining}/${nanoBananaInfo.dailyLimit} hak)`;
+      nanoBananaBtn.textContent = pack.nbAvail(nanoBananaInfo.dailyRemaining, nanoBananaInfo.dailyLimit);
     } else {
-      nanoBananaBtn.textContent = '🍌 Nano Banana AI Sahne (.env Anahtarı Gerekir)';
+      nanoBananaBtn.textContent = pack.nbNeedKey;
     }
   }
 }
@@ -137,6 +202,18 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
     sendWs({ type: 'set_mode', mode: btn.dataset.mode });
   });
 });
+
+if (langToggleBtn) {
+  langToggleBtn.addEventListener('click', () => {
+    const nextLang = appState.lang === 'tr' ? 'en' : 'tr';
+    appState.lang = nextLang;
+    try {
+      localStorage.setItem('wall_lang', nextLang);
+    } catch {}
+    syncUi();
+    sendWs({ type: 'update_state', lang: nextLang });
+  });
+}
 
 qrToggleBtn.addEventListener('click', () => {
   sendWs({ type: 'update_state', showQrCorner: !appState.showQrCorner });
@@ -508,7 +585,13 @@ function connect() {
 
   ws.addEventListener('open', () => {
     const savedName = localStorage.getItem('wall_player_name') || '';
-    sendWs({ type: 'hello', role: 'phone', name: savedName });
+    sendWs({
+      type: 'hello',
+      role: 'phone',
+      name: savedName,
+      sessionToken: getOrCreateSessionToken(),
+      preferredLang: detectPreferredLang()
+    });
   });
 
   ws.addEventListener('message', (ev) => {
@@ -555,7 +638,8 @@ function connect() {
       }
       syncUi();
     } else if (msg.type === 'secret_word') {
-      secretWordBox.textContent = `🎯 Çizeceğin Gizli Kelime: ${msg.word}`;
+      currentSecretWord = msg.word;
+      secretWordBox.textContent = `${tPack().secretWordPrefix} ${msg.word}`;
       secretWordBox.classList.add('visible');
       navigator.vibrate?.([40, 40, 40]);
     } else if (msg.type === 'shot_hit') {

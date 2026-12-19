@@ -343,7 +343,7 @@
 
     <div id="challengeBanner" class="hud-pill">
       <div>
-        <div style="font-size:0.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Çiz &amp; Bil Modu</div>
+        <div id="drawModeHeader" style="font-size:0.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Çiz &amp; Bil Modu</div>
         <div id="drawerLabel" style="font-size:1rem;font-weight:700;">Çizen: Oyuncu</div>
       </div>
       <div id="maskedWord">_ _ _ _ _</div>
@@ -358,11 +358,11 @@
   <div id="sceneSubLabel">🌌 Yaşayan Duvar Portalı • Kumanda ◀ ▶ ile sahne değiştir</div>
 
   <nav id="bottomDock" aria-label="Duvar Modları">
-    <button type="button" class="mode-btn active" data-mode="portal">🌌 Yaşayan Portal</button>
-    <button type="button" class="mode-btn" data-mode="window">🪟 Sahte Pencere</button>
-    <button type="button" class="mode-btn" data-mode="visualizer">🎵 Müzik Görselleştirici</button>
-    <button type="button" class="mode-btn" data-mode="draw">🎨 QR Duvar Çizim</button>
-    <button type="button" class="mode-btn" data-mode="lightgun">🔫 Işık Tabancası</button>
+    <button type="button" class="mode-btn active" data-mode="portal" id="dockPortal">🌌 Yaşayan Portal</button>
+    <button type="button" class="mode-btn" data-mode="window" id="dockWindow">🪟 Sahte Pencere</button>
+    <button type="button" class="mode-btn" data-mode="visualizer" id="dockVis">🎵 Müzik Görselleştirici</button>
+    <button type="button" class="mode-btn" data-mode="draw" id="dockDraw">🎨 QR Duvar Çizim</button>
+    <button type="button" class="mode-btn" data-mode="lightgun" id="dockGun">🔫 Işık Tabancası</button>
     <button type="button" class="mode-btn" id="soundToggleBtn" title="Ambiyans ve Ritim Sesi">🔇 Ses Aç</button>
     <button type="button" class="mode-btn" id="fullscreenBtn" title="Tam Ekran">⛶</button>
   </nav>
@@ -371,7 +371,7 @@
     <div id="qrBox" aria-hidden="true"></div>
     <div class="qr-meta">
       <span class="qr-badge" id="playerCountBadge">● 0 Telefon Bağlı</span>
-      <div class="qr-title">Telefonla Bağlan &amp; Yönet</div>
+      <div class="qr-title" id="qrScanTitle">Telefonla Bağlan &amp; Yönet</div>
       <div class="qr-url" id="phoneUrlText">Yükleniyor...</div>
     </div>
   </div>

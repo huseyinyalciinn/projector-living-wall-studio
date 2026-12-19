@@ -323,6 +323,43 @@ try {
     const data = await res.json();
     assert.equal(data.ok, false);
   });
+
+  await runCase('18. Bilingual lang switch (tr <-> en) syncs state and serves English Pictionary words', async () => {
+    drawer.send(JSON.stringify({ type: 'update_state', lang: 'en' }));
+    const stEn = await wall.waitFor((m) => m.type === 'state' && m.state.lang === 'en');
+    assert.equal(stEn.state.lang, 'en');
+
+    drawer.send(JSON.stringify({ type: 'new_word' }));
+    const enSecret = await drawer.waitFor((m) => m.type === 'secret_word');
+    assert.ok(/^[A-Za-z ]+$/.test(enSecret.word), `Expected ASCII English word, got: ${enSecret.word}`);
+
+    drawer.send(JSON.stringify({ type: 'update_state', lang: 'tr' }));
+    const stTr = await wall.waitFor((m) => m.type === 'state' && m.state.lang === 'tr');
+    assert.equal(stTr.state.lang, 'tr');
+  });
+
+  await runCase('19. sessionToken reconnect restores player score and color after phone disconnect', async () => {
+    const token = 'session_tok_test_restore_99';
+    const p1 = await connectWs(wsUrl);
+    p1.send(JSON.stringify({ type: 'hello', role: 'phone', name: 'Hero', sessionToken: token }));
+    const w1 = await p1.waitFor((m) => m.type === 'welcome');
+    const originalColor = w1.self.color;
+
+    // Award points via wall hit_confirm
+    wall.send(JSON.stringify({ type: 'hit_confirm', playerId: w1.self.id, points: 75, combo: 2 }));
+    await p1.waitFor((m) => m.type === 'shot_hit' && m.points === 75);
+    p1.close();
+    await new Promise((r) => setTimeout(r, 120));
+
+    // Reconnect with same sessionToken
+    const p2 = await connectWs(wsUrl);
+    sockets.push(p2);
+    p2.send(JSON.stringify({ type: 'hello', role: 'phone', sessionToken: token }));
+    const w2 = await p2.waitFor((m) => m.type === 'welcome');
+    assert.equal(w2.self.score, 75);
+    assert.equal(w2.self.color, originalColor);
+    assert.equal(w2.self.name, 'Hero');
+  });
 } finally {
   for (const s of sockets) {
     try {

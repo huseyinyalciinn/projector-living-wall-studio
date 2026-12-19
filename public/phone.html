@@ -303,22 +303,23 @@
       <input id="nameInput" type="text" maxlength="18" placeholder="Adın..." aria-label="Oyuncu Adı" />
     </div>
     <div class="mini-actions">
+      <button type="button" class="chip-btn" id="langToggleBtn" title="Dil / Language">🇹🇷 TR</button>
       <button type="button" class="chip-btn" id="qrToggleBtn">QR Gizle</button>
-      <button type="button" class="chip-btn" id="wallSoundBtn">🔊 Ses</button>
+      <button type="button" class="chip-btn" id="wallSoundBtn" data-i18n="soundChip">🔊 Ses</button>
     </div>
   </header>
 
   <nav class="mode-tabs" aria-label="Mod Seçimi">
-    <button type="button" class="tab-btn active" data-mode="portal"><span class="ico">🌌</span>Portal</button>
-    <button type="button" class="tab-btn" data-mode="window"><span class="ico">🪟</span>Pencere</button>
-    <button type="button" class="tab-btn" data-mode="visualizer"><span class="ico">🎵</span>Müzik</button>
-    <button type="button" class="tab-btn" data-mode="draw"><span class="ico">🎨</span>Çizim</button>
-    <button type="button" class="tab-btn" data-mode="lightgun"><span class="ico">🔫</span>Tabanca</button>
+    <button type="button" class="tab-btn active" data-mode="portal"><span class="ico">🌌</span><span data-i18n="tabPortal">Portal</span></button>
+    <button type="button" class="tab-btn" data-mode="window"><span class="ico">🪟</span><span data-i18n="tabWindow">Pencere</span></button>
+    <button type="button" class="tab-btn" data-mode="visualizer"><span class="ico">🎵</span><span data-i18n="tabMusic">Müzik</span></button>
+    <button type="button" class="tab-btn" data-mode="draw"><span class="ico">🎨</span><span data-i18n="tabDraw">Çizim</span></button>
+    <button type="button" class="tab-btn" data-mode="lightgun"><span class="ico">🔫</span><span data-i18n="tabGun">Tabanca</span></button>
   </nav>
 
   <!-- 1. PORTAL PANEL -->
   <section class="panel active" id="panel-portal">
-    <div class="section-label">Canlı Hava Durumu Şehri</div>
+    <div class="section-label" data-i18n="secCity">Canlı Hava Durumu Şehri</div>
     <div class="grid-2" id="cityPresets">
       <button type="button" class="scene-card" data-city="Istanbul">🕌 İstanbul</button>
       <button type="button" class="scene-card" data-city="Ankara">🏛️ Ankara</button>
@@ -327,62 +328,62 @@
     </div>
     <div class="row-input">
       <input id="customCityInput" type="text" placeholder="Başka şehir yaz (ör. İzmir, London)..." />
-      <button type="button" class="chip-btn active" id="applyCityBtn">Uygula</button>
+      <button type="button" class="chip-btn active" id="applyCityBtn" data-i18n="applyBtn">Uygula</button>
     </div>
 
-    <div class="section-label">Atmosfer Efekti</div>
+    <div class="section-label" data-i18n="secAtmosphere">Atmosfer Efekti</div>
     <div class="grid-2" id="wxOverrides">
-      <button type="button" class="scene-card active" data-wx="live">🌍 Canlı Gerçek Hava</button>
-      <button type="button" class="scene-card" data-wx="rain">🌧️ Yağmurlu Gece</button>
-      <button type="button" class="scene-card" data-wx="storm">⛈️ Şimşek &amp; Fırtına</button>
-      <button type="button" class="scene-card" data-wx="snow">❄️ Kar Yağışı</button>
+      <button type="button" class="scene-card active" data-wx="live" data-i18n="wxLiveBtn">🌍 Canlı Gerçek Hava</button>
+      <button type="button" class="scene-card" data-wx="rain" data-i18n="wxRainBtn">🌧️ Yağmurlu Gece</button>
+      <button type="button" class="scene-card" data-wx="storm" data-i18n="wxStormBtn">⛈️ Şimşek &amp; Fırtına</button>
+      <button type="button" class="scene-card" data-wx="snow" data-i18n="wxSnowBtn">❄️ Kar Yağışı</button>
     </div>
 
-    <div class="section-label">Görsel Sahne Motoru</div>
+    <div class="section-label" data-i18n="secEngine">Görsel Sahne Motoru</div>
     <div class="grid-2" id="portalMediaModes">
-      <button type="button" class="scene-card active" data-pmedia="live">🎬 Gerçek Şehir &amp; Video</button>
-      <button type="button" class="scene-card" data-pmedia="procedural">🌌 Klasik Vektör</button>
+      <button type="button" class="scene-card active" data-pmedia="live" data-i18n="pmediaLive">🎬 Gerçek Şehir &amp; Video</button>
+      <button type="button" class="scene-card" data-pmedia="procedural" data-i18n="pmediaProc">🌌 Klasik Vektör</button>
     </div>
     <button type="button" class="chip-btn active" id="nanoBananaBtn" style="padding:13px;font-size:0.9rem;text-align:center;">
       🍌 Nano Banana ile Bu Şehri Sinematik Üret
     </button>
     <div id="apiKeyDrawer" style="display:none;flex-direction:column;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:14px;padding:12px;">
-      <div style="font-size:0.8rem;color:var(--muted);line-height:1.4;">
+      <div style="font-size:0.8rem;color:var(--muted);line-height:1.4;" data-i18n="keyHint">
         🔑 Nano Banana için Google AI Studio anahtarını bir kez yapıştır (yalnızca bilgisayarındaki yerel <code>.env</code> dosyasına kaydedilir):
       </div>
-      <div class="row-input">
+      <form class="row-input" onsubmit="return false;">
         <input id="geminiKeyInput" type="password" autocomplete="off" placeholder="AIzaSy..." aria-label="Gemini API Anahtarı" />
-        <button type="button" class="chip-btn active" id="saveKeyAndGenBtn">Kaydet &amp; Üret</button>
-      </div>
+        <button type="button" class="chip-btn active" id="saveKeyAndGenBtn" data-i18n="saveGenBtn">Kaydet &amp; Üret</button>
+      </form>
     </div>
   </section>
 
   <!-- 2. FAKE WINDOW PANEL -->
   <section class="panel" id="panel-window">
-    <div class="section-label">Sahte Pencere Manzarası Seç</div>
-    <button type="button" class="scene-card active" data-win="0">🌃 Cyberpunk Tokyo Yağmurlu Çatı</button>
-    <button type="button" class="scene-card" data-win="1">🚂 İsviçre Alpleri Gece Treni</button>
-    <button type="button" class="scene-card" data-win="2">🛰️ Uluslararası Uzay İstasyonu (ISS)</button>
-    <button type="button" class="scene-card" data-win="3">⛵ Akdeniz Taş Kemer Gün Batımı</button>
-    <button type="button" class="scene-card" data-win="4">🌌 Kuzey Işıkları Dağ Kulübesi</button>
+    <div class="section-label" data-i18n="secFakeWin">Sahte Pencere Manzarası Seç</div>
+    <button type="button" class="scene-card active" data-win="0" data-i18n="win0">🌃 Cyberpunk Tokyo Yağmurlu Çatı</button>
+    <button type="button" class="scene-card" data-win="1" data-i18n="win1">🚂 İsviçre Alpleri Gece Treni</button>
+    <button type="button" class="scene-card" data-win="2" data-i18n="win2">🛰️ Uluslararası Uzay İstasyonu (ISS)</button>
+    <button type="button" class="scene-card" data-win="3" data-i18n="win3">⛵ Akdeniz Taş Kemer Gün Batımı</button>
+    <button type="button" class="scene-card" data-win="4" data-i18n="win4">🌌 Kuzey Işıkları Dağ Kulübesi</button>
   </section>
 
   <!-- 3. VISUALIZER PANEL -->
   <section class="panel" id="panel-visualizer">
-    <div class="section-label">Görsel Shader Sahnesi</div>
+    <div class="section-label" data-i18n="secShader">Görsel Shader Sahnesi</div>
     <div class="grid-2">
-      <button type="button" class="scene-card active" data-vis="0">🌀 Warp Neon Tünel</button>
-      <button type="button" class="scene-card" data-vis="1">🌸 Süpernova Mandala</button>
-      <button type="button" class="scene-card" data-vis="2">🌅 Synthwave Ekolayzer</button>
-      <button type="button" class="scene-card" data-vis="3">⚡ Parçacık Fırtınası</button>
+      <button type="button" class="scene-card active" data-vis="0" data-i18n="vis0">🌀 Warp Neon Tünel</button>
+      <button type="button" class="scene-card" data-vis="1" data-i18n="vis1">🌸 Süpernova Mandala</button>
+      <button type="button" class="scene-card" data-vis="2" data-i18n="vis2">🌅 Synthwave Ekolayzer</button>
+      <button type="button" class="scene-card" data-vis="3" data-i18n="vis3">⚡ Parçacık Fırtınası</button>
     </div>
 
-    <div class="section-label">Ritim &amp; Ses Kaynağı</div>
+    <div class="section-label" data-i18n="secBeat">Ritim &amp; Ses Kaynağı</div>
     <div class="grid-2">
-      <button type="button" class="scene-card active" data-beat="0">🎹 Synthwave 84</button>
-      <button type="button" class="scene-card" data-beat="1">🔊 Deep Club Techno</button>
-      <button type="button" class="scene-card" data-beat="2">☕ Lo-Fi Gece</button>
-      <button type="button" class="scene-card" data-beat="3">🤫 Dahili Ritim Kapalı</button>
+      <button type="button" class="scene-card active" data-beat="0" data-i18n="beat0">🎹 Synthwave 84</button>
+      <button type="button" class="scene-card" data-beat="1" data-i18n="beat1">🔊 Deep Club Techno</button>
+      <button type="button" class="scene-card" data-beat="2" data-i18n="beat2">☕ Lo-Fi Gece</button>
+      <button type="button" class="scene-card" data-beat="3" data-i18n="beat3">🤫 Dahili Ritim Kapalı</button>
     </div>
     <button type="button" class="chip-btn" id="micSyncBtn" style="padding:13px;font-size:0.95rem;">
       🎙️ Ortam Müziğini Mikrofondan Senkronla
@@ -397,7 +398,7 @@
     <div class="swatches" id="colorSwatches"></div>
 
     <div style="display:flex;align-items:center;gap:10px;">
-      <span style="font-size:0.82rem;color:var(--muted);">Kalınlık</span>
+      <span style="font-size:0.82rem;color:var(--muted);" data-i18n="thickness">Kalınlık</span>
       <input id="brushSize" type="range" min="3" max="32" value="8" style="flex:1;" />
       <button type="button" class="chip-btn active" id="neonToggleBtn">✨ Neon</button>
     </div>
@@ -408,34 +409,34 @@
       <button type="button" class="chip-btn stamp-btn" data-emoji="❤️">❤️</button>
       <button type="button" class="chip-btn stamp-btn" data-emoji="👑">👑</button>
       <button type="button" class="chip-btn stamp-btn" data-emoji="🐱">🐱</button>
-      <button type="button" class="chip-btn" id="undoBtn">↩ Geri</button>
-      <button type="button" class="chip-btn" id="clearBtn" style="color:#ff5c77;">🗑 Sil</button>
+      <button type="button" class="chip-btn" id="undoBtn" data-i18n="undoBtn">↩ Geri</button>
+      <button type="button" class="chip-btn" id="clearBtn" style="color:#ff5c77;" data-i18n="clearBtn">🗑 Sil</button>
     </div>
 
-    <div class="section-label" style="margin-top:4px;">Çiz &amp; Bil Parti Oyunu</div>
+    <div class="section-label" style="margin-top:4px;" data-i18n="secPictionary">Çiz &amp; Bil Parti Oyunu</div>
     <div class="row-input">
-      <button type="button" class="chip-btn active" id="newWordBtn">🎲 Gizli Kelime Al</button>
+      <button type="button" class="chip-btn active" id="newWordBtn" data-i18n="newWordBtn">🎲 Gizli Kelime Al</button>
       <input id="guessInput" type="text" placeholder="Tahminini yaz..." />
-      <button type="button" class="chip-btn" id="sendGuessBtn">Gönder</button>
+      <button type="button" class="chip-btn" id="sendGuessBtn" data-i18n="sendBtn">Gönder</button>
     </div>
   </section>
 
   <!-- 5. LIGHT GUN PANEL -->
   <section class="panel" id="panel-lightgun">
-    <div id="hitFeedback">🎯 Nişangahı duvarda gezdir ve ateş et!</div>
+    <div id="hitFeedback" data-i18n="aimHintTop">🎯 Nişangahı duvarda gezdir ve ateş et!</div>
 
     <div id="aimPad" class="touch-surface">
       <div id="aimDot"></div>
-      <div style="color:var(--muted);font-size:0.86rem;text-align:center;pointer-events:none;padding:12px;">
+      <div style="color:var(--muted);font-size:0.86rem;text-align:center;pointer-events:none;padding:12px;" data-i18n="aimPadGuide">
         Parmağını burada kaydırarak 100&quot; duvarda lazer nişan al<br />(veya aşağıdan Jiroskop aç)
       </div>
     </div>
 
-    <button type="button" id="fireBtn" class="touch-surface">🔥 ATEŞ ET!</button>
+    <button type="button" id="fireBtn" class="touch-surface" data-i18n="fireBtn">🔥 ATEŞ ET!</button>
 
     <div class="grid-2">
       <button type="button" class="chip-btn" id="gyroBtn">🧭 Jiroskop Nişan / Kalibre</button>
-      <button type="button" class="chip-btn" id="resetScoresBtn">🔄 Skorları Sıfırla</button>
+      <button type="button" class="chip-btn" id="resetScoresBtn" data-i18n="resetScoresBtn">🔄 Skorları Sıfırla</button>
     </div>
   </section>
 

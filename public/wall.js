@@ -1,3 +1,5 @@
+import { UI_STRINGS, detectPreferredLang } from './i18n.js';
+
 const stageCanvas = document.getElementById('stageCanvas');
 const ctx = stageCanvas.getContext('2d');
 const drawCanvas = document.getElementById('drawCanvas');
@@ -49,6 +51,7 @@ const VIS_PRESETS = [
 const BEAT_STYLES = ['Synthwave 84', 'Deep Club Techno', 'Lo-Fi Gece', 'Sadece Telefon Mikrofonu'];
 
 let appState = {
+  lang: detectPreferredLang(),
   mode: 'portal',
   windowScene: 0,
   visualizerPreset: 0,
@@ -235,10 +238,14 @@ function ensureAudio() {
   }
 }
 
+function tPack() {
+  return UI_STRINGS[appState.lang] || UI_STRINGS.tr;
+}
+
 function toggleSound(forceState) {
   ensureAudio();
   soundEnabled = typeof forceState === 'boolean' ? forceState : !soundEnabled;
-  soundToggleBtn.textContent = soundEnabled ? '🔊 Ses Açık' : '🔇 Ses Aç';
+  soundToggleBtn.textContent = soundEnabled ? tPack().soundOn : tPack().soundOff;
   if (soundEnabled) {
     startProceduralSequencer();
   } else if (beatTimer) {
@@ -432,8 +439,9 @@ drawCanvas.addEventListener('lostpointercapture', () => {
 // Clock & Info Fetch
 function updateClock() {
   const now = new Date();
-  clockTime.textContent = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-  clockDate.textContent = now.toLocaleDateString('tr-TR', {
+  const loc = tPack().locale;
+  clockTime.textContent = now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+  clockDate.textContent = now.toLocaleDateString(loc, {
     weekday: 'long',
     day: 'numeric',
     month: 'long'
@@ -472,12 +480,17 @@ function getEffectiveWeatherCondition() {
 
 function refreshWeatherHud() {
   const cond = getEffectiveWeatherCondition();
+  const pack = tPack();
   const icons = { clear: '☀️', cloudy: '⛅', rain: '🌧️', storm: '⛈️', snow: '❄️' };
   wxIcon.textContent = icons[cond] || '✨';
+  const condText =
+    weather && weather.provider === 'off'
+      ? pack.wxDesc.offline
+      : pack.wxDesc[cond] || weather.description;
   const label =
     appState.portalWeatherOverride !== 'live'
-      ? `${weather.city} • Atmosfer: ${cond.toUpperCase()}`
-      : `${weather.city} • ${weather.temp}°C • ${weather.description}`;
+      ? `${weather.city} • ${pack.atmosphereLabel}: ${cond.toUpperCase()}`
+      : `${weather.city} • ${weather.temp}°C • ${condText}`;
   wxText.textContent = label;
   const wxAttr = document.getElementById('wxAttribution');
   if (wxAttr) wxAttr.style.display = weather && weather.provider === 'off' ? 'none' : '';
@@ -502,6 +515,23 @@ function showToast(title, sub) {
 }
 
 function applyUiForState() {
+  const pack = tPack();
+  document.documentElement.lang = appState.lang || 'tr';
+  document.title = pack.wallTitle;
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setTxt('drawModeHeader', pack.drawGuessMode);
+  setTxt('scoreHeader', pack.livePlayers);
+  setTxt('dockPortal', pack.modePortal);
+  setTxt('dockWindow', pack.modeWindow);
+  setTxt('dockVis', pack.modeVis);
+  setTxt('dockDraw', pack.modeDraw);
+  setTxt('dockGun', pack.modeGun);
+  setTxt('qrScanTitle', pack.scanTitle);
+  soundToggleBtn.textContent = soundEnabled ? pack.soundOn : pack.soundOff;
+
   document.querySelectorAll('.mode-btn[data-mode]').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === appState.mode);
   });
@@ -513,7 +543,7 @@ function applyUiForState() {
   const hasChallenge = appState.mode === 'draw' && Boolean(appState.wordChallenge);
   challengeBanner.classList.toggle('visible', hasChallenge);
   if (hasChallenge) {
-    drawerLabel.textContent = `🎯 Çizen: ${appState.wordChallenge.drawerName}`;
+    drawerLabel.textContent = `${pack.drawingBy} ${appState.wordChallenge.drawerName}`;
     maskedWord.textContent = appState.wordChallenge.masked;
   }
 
@@ -523,33 +553,38 @@ function applyUiForState() {
 
   if (appState.mode === 'portal') {
     if (aiGeneratingCity) {
-      sceneSubLabel.textContent = `🍌 Nano Banana AI • ${aiGeneratingCity} canlı hava sahnesi üretiliyor...`;
+      sceneSubLabel.textContent = pack.subAiGenerating(aiGeneratingCity);
     } else if (portalMedia.source === 'nano-banana' && appState.portalMediaMode === 'ai') {
-      sceneSubLabel.textContent = `🍌 Nano Banana Sinematik Duvar • ${weather.city}`;
+      sceneSubLabel.textContent = pack.subAiReady(weather.city);
     } else if (portalMedia.kind === 'video' && appState.portalMediaMode !== 'procedural') {
-      sceneSubLabel.textContent = `🎬 Canlı Gerçek Şehir Videosu • ${weather.city}`;
+      sceneSubLabel.textContent = pack.subLiveVideo(weather.city);
     } else if (portalMedia.kind === 'image' && appState.portalMediaMode !== 'procedural') {
-      sceneSubLabel.textContent = `🌍 Canlı Gerçek Şehir Manzarası • ${weather.city}`;
+      sceneSubLabel.textContent = pack.subLivePhoto(weather.city);
     } else {
-      sceneSubLabel.textContent = `🌌 Gerçek Zamanlı Yaşayan Duvar Portalı • ${weather.city}`;
+      sceneSubLabel.textContent = pack.subProcedural(weather.city);
     }
   } else if (appState.mode === 'window') {
-    sceneSubLabel.textContent = `🪟 Sahte Pencere: ${WINDOW_SCENES[appState.windowScene].name} (◀ ▶)`;
+    const wName = pack.windowScenes[appState.windowScene] || WINDOW_SCENES[appState.windowScene].name;
+    sceneSubLabel.textContent = pack.subWindow(wName);
   } else if (appState.mode === 'visualizer') {
-    sceneSubLabel.textContent = `🎵 Görselleştirici: ${VIS_PRESETS[appState.visualizerPreset]} • Ritim: ${BEAT_STYLES[appState.visualizerBeatStyle]}`;
+    const pName = pack.visPresets[appState.visualizerPreset] || VIS_PRESETS[appState.visualizerPreset];
+    const bName = pack.beatStyles[appState.visualizerBeatStyle] || BEAT_STYLES[appState.visualizerBeatStyle];
+    sceneSubLabel.textContent = pack.subVis(pName, bName);
   } else if (appState.mode === 'draw') {
-    sceneSubLabel.textContent = `🎨 QR Kodlu Ortak Duvar Tuvali • Telefonundan anında çiz!`;
+    sceneSubLabel.textContent = pack.subDraw;
   } else if (appState.mode === 'lightgun') {
-    sceneSubLabel.textContent = `🔫 Işık Tabancası Arenası • QR okut, nişan al ve ateş et!`;
+    sceneSubLabel.textContent = pack.subGun;
   }
 
+  updateClock();
+  updateMediaAttributionHud();
   refreshWeatherHud();
   renderScoreboard();
   wakeDock();
 }
 
 function renderScoreboard() {
-  playerCountBadge.textContent = `● ${players.length} Telefon Bağlı`;
+  playerCountBadge.textContent = tPack().phonesConnected(players.length);
   const sorted = players.toSorted((a, b) => b.score - a.score);
   const items = sorted.map((p) => {
     const li = document.createElement('li');
@@ -664,7 +699,7 @@ function connectWs() {
   ws = new WebSocket(`${proto}//${location.host}`);
 
   ws.addEventListener('open', () => {
-    sendWs({ type: 'hello', role: 'wall' });
+    sendWs({ type: 'hello', role: 'wall', preferredLang: detectPreferredLang() });
   });
 
   ws.addEventListener('message', (ev) => {
@@ -731,7 +766,7 @@ function connectWs() {
         dctx.clearRect(0, 0, W, H);
         break;
       case 'word_solved':
-        showToast(`🎉 ${msg.winnerName} Bildi!`, `Gizli Kelime: "${msg.word}" (+100 Puan)`);
+        showToast(tPack().wordSolvedTitle(msg.winnerName), tPack().wordSolvedSub(msg.word));
         break;
       case 'guess_bubble':
         guessBubbles.push({
