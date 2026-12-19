@@ -284,6 +284,12 @@
       border: 1px solid rgba(0, 245, 212, 0.5);
       box-shadow: 0 0 20px rgba(0, 245, 212, 0.25);
     }
+    .mode-btn.winter-active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(186, 230, 253, 0.16));
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.62);
+      box-shadow: 0 0 20px rgba(125, 211, 252, 0.28);
+    }
 
     #sceneSubLabel {
       position: fixed;
@@ -363,6 +369,7 @@
     <button type="button" class="mode-btn" data-mode="visualizer" id="dockVis">🎵 Müzik Görselleştirici</button>
     <button type="button" class="mode-btn" data-mode="draw" id="dockDraw">🎨 QR Duvar Çizim</button>
     <button type="button" class="mode-btn" data-mode="lightgun" id="dockGun">🔫 Işık Tabancası</button>
+    <button type="button" class="mode-btn" id="winterToggleBtn" aria-pressed="false" title="Kar Yağışı &amp; Kış Penceresi">❄️ Kış</button>
     <button type="button" class="mode-btn" id="soundToggleBtn" title="Ambiyans ve Ritim Sesi">🔇 Ses Aç</button>
     <button type="button" class="mode-btn" id="fullscreenBtn" title="Tam Ekran">⛶</button>
   </nav>

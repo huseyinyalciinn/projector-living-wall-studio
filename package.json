@@ -1,6 +1,6 @@
 {
   "name": "projektor-duvar-studyosu",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Turn any smart projector into a living, interactive wall controlled from phones via QR code (5 modes: live HD city video/skyline & Nano Banana AI portal, fake window, music visualizer, shared drawing & Pictionary, light gun).",
   "type": "module",
   "license": "MIT",

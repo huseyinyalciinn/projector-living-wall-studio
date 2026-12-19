@@ -5,6 +5,8 @@ const myColorDot = document.getElementById('myColorDot');
 const qrToggleBtn = document.getElementById('qrToggleBtn');
 const wallSoundBtn = document.getElementById('wallSoundBtn');
 const langToggleBtn = document.getElementById('langToggleBtn');
+const winterSnowBtn = document.getElementById('winterSnowBtn');
+const winterSnowBadge = document.getElementById('winterSnowBadge');
 
 const phoneDrawPad = document.getElementById('phoneDrawPad');
 const pctx = phoneDrawPad.getContext('2d');
@@ -49,7 +51,8 @@ let appState = {
   visualizerBeatStyle: 0,
   portalWeatherOverride: 'live',
   portalMediaMode: 'live',
-  showQrCorner: true
+  showQrCorner: true,
+  winterSnow: false
 };
 
 let nanoBananaInfo = {
@@ -165,6 +168,15 @@ function syncUi() {
     p.classList.toggle('active', p.id === `panel-${appState.mode}`);
   });
   qrToggleBtn.textContent = appState.showQrCorner ? pack.qrHide : pack.qrShow;
+  if (winterSnowBtn) {
+    const isSnowOn = Boolean(appState.winterSnow);
+    winterSnowBtn.classList.toggle('active', isSnowOn);
+    winterSnowBtn.setAttribute('aria-pressed', String(isSnowOn));
+    winterSnowBtn.setAttribute('aria-label', isSnowOn ? pack.winterAriaOn : pack.winterAriaOff);
+    if (winterSnowBadge) {
+      winterSnowBadge.textContent = isSnowOn ? pack.winterOnBadge : pack.winterOffBadge;
+    }
+  }
 
   document.querySelectorAll('[data-win]').forEach((b) => {
     b.classList.toggle('active', Number(b.dataset.win) === appState.windowScene);
@@ -222,6 +234,16 @@ qrToggleBtn.addEventListener('click', () => {
 wallSoundBtn.addEventListener('click', () => {
   sendWs({ type: 'wall_action', action: 'toggle_sound' });
 });
+
+if (winterSnowBtn) {
+  winterSnowBtn.addEventListener('click', () => {
+    const next = !appState.winterSnow;
+    appState.winterSnow = next;
+    syncUi();
+    sendWs({ type: 'set_winter_snow', enabled: next });
+    navigator.vibrate?.(18);
+  });
+}
 
 nameInput.addEventListener('change', () => {
   localStorage.setItem('wall_player_name', nameInput.value.trim());

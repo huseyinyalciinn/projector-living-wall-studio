@@ -25,6 +25,14 @@ let activePort = PORT;
 const MAX_PORT_RETRIES = 20;
 const WEATHER_PROVIDER =
   (process.env.WEATHER_PROVIDER || 'open-meteo').toLowerCase() === 'off' ? 'off' : 'open-meteo';
+
+function resolveInitialWinterSnow(envVal = process.env.WINTER_SNOW_DEFAULT, now = new Date()) {
+  const norm = String(envVal || 'auto').trim().toLowerCase();
+  if (norm === 'on' || norm === '1' || norm === 'true') return true;
+  if (norm === 'off' || norm === '0' || norm === 'false') return false;
+  const m = now.getMonth(); // 0 = Jan, 1 = Feb, 11 = Dec
+  return m === 11 || m === 0 || m === 1;
+}
 const WINDOW_SCENE_COUNT = 5;
 const VISUALIZER_PRESET_COUNT = 4;
 const VISUALIZER_BEAT_STYLE_COUNT = 4;
@@ -120,6 +128,7 @@ const state = {
   portalWeatherOverride: 'live', // 'live' | 'clear' | 'rain' | 'storm' | 'snow'
   portalMediaMode: 'live', // 'live' ($0 web video/skyline) | 'procedural' | 'ai' (Nano Banana)
   showQrCorner: true,
+  winterSnow: resolveInitialWinterSnow(),
   wordChallenge: null // { word, drawerId, drawerName, masked }
 };
 
@@ -631,6 +640,7 @@ wss.on('connection', (ws) => {
           if (v >= 0 && v < VISUALIZER_BEAT_STYLE_COUNT) state.visualizerBeatStyle = v;
         }
         if (typeof msg.showQrCorner === 'boolean') state.showQrCorner = msg.showQrCorner;
+        if (typeof msg.winterSnow === 'boolean') state.winterSnow = msg.winterSnow;
         let portalChanged = false;
         if (typeof msg.portalMediaMode === 'string' && VALID_PORTAL_MEDIA_MODES.has(msg.portalMediaMode)) {
           if (state.portalMediaMode !== msg.portalMediaMode) {
@@ -711,6 +721,20 @@ wss.on('connection', (ws) => {
 
       case 'wall_action': {
         broadcast({ type: 'wall_action', action: msg.action, value: msg.value }, null, 'wall');
+        break;
+      }
+
+      case 'set_winter_snow': {
+        const nextSnow =
+          typeof msg.enabled === 'boolean'
+            ? msg.enabled
+            : typeof msg.winterSnow === 'boolean'
+              ? msg.winterSnow
+              : null;
+        if (nextSnow !== null) {
+          state.winterSnow = nextSnow;
+          broadcast({ type: 'state', state: getPublicState() });
+        }
         break;
       }
 

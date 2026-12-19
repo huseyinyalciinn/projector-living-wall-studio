@@ -35,6 +35,7 @@
 3. **🎵 60 FPS Müzik Görselleştirici:** 4 farklı gerçek zamanlı shader sahnesi (*Warp Neon Tünel*, *Süpernova Mandala*, *Synthwave Ekolayzer*, *Parçacık Fırtınası*), 3 dahili sentezleyici ritim motoru ve canlı mikrofon FFT senkronu.
 4. **🎨 QR Kodlu Ortak Duvar Çizimi & Çift Dilli "Çiz-Bil" (TR / EN):** Duvardaki QR kodu okutan herkes kendi telefonundan aynı anda 100 inçlik duvara neon fırçalarla resim çizebilir veya **120+ Türkçe & İngilizce gizli kelimeyle Çiz & Bil (Pictionary)** oynayabilir (otomatik `Screen Wake Lock` ekran uyanık tutma ve `sessionToken` skor/renk kurtarma korumalı).
 5. **🔫 Telefon Işık Tabancası (Light Gun):** Telefonunuzu duvara doğrultarak (Jiroskop veya 120Hz Lazer Dokunmatik Ped ile) uçan neon ördekleri ve dronları vurabileceğiniz çok oyunculu nişan arenası.
+- **❄️ Kar Yağışı & Kış Penceresi Katmanı (Tüm Sahnelerin Üzerinde):** Herhangi bir şehir, pencere veya modun üzerinde akan 60 FPS 3 katmanlı `arctic-dark` paralaks kar taneleri ve hafif cam kırağı köşe parıltısı — Aralık–Şubat aylarında kendiliğinden açılır (`WINTER_SNOW_DEFAULT=auto`) ve telefon kumandasından tek dokunuşla anında açılıp kapatılır.
 
 ## 🚀 Hızlı Başlangıç
 
@@ -53,7 +54,7 @@ npm start
 
 ## 🧪 Doğrulama Testi
 
-Kendi geçici test sunucusunu otomatik başlatıp durduran 19 senaryolu WebSocket, i18n ve güvenlik test paketini çalıştırmak için:
+Kendi geçici test sunucusunu otomatik başlatıp durduran 21 senaryolu WebSocket, i18n, kış atmosferi ve güvenlik test paketini çalıştırmak için:
 
 ```bash
 npm test

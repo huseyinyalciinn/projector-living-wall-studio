@@ -35,6 +35,7 @@
 3. **🎵 60 FPS Music Visualizer** — Four real-time shader scenes (*Warp Neon Tunnel*, *Supernova Mandala*, *Synthwave Equalizer*, *Particle Storm*), three built-in synth rhythm engines, and live microphone FFT sync.
 4. **🎨 QR Collaborative Wall Drawing & Bilingual Pictionary (TR / EN)** — Anyone in the room scans the wall QR code to draw simultaneously with neon brushes on the 100-inch wall or play multiplayer **Draw & Guess (120+ English & Turkish words)** with automatic `Screen Wake Lock` and `sessionToken` score/color recovery.
 5. **🔫 Phone Light Gun Arena** — Aim your phone at the wall (Gyroscope or 120 Hz Laser Touchpad) to shoot neon ducks and drones in a multiplayer arcade arena.
+- **❄️ Winter Window & 60 FPS Snowfall Layer (Global Overlay)** — 3-layer `arctic-dark` parallax snowfall with subtle frosted window corners over *any* active scene or city, auto-enabled in winter (Dec–Feb via `WINTER_SNOW_DEFAULT=auto`) and 1-tap toggleable from the phone remote or wall dock.
 
 ## 🚀 Quick Start
 
@@ -65,7 +66,7 @@ Place Android `platform-tools` (`adb.exe`) in `tools/` if you want the batch scr
 
 ## 🧪 Verification & Smoke Test
 
-Run the self-contained 19-scenario HTTP, WebSocket, FinOps, i18n, and security test suite (spawns and stops its own ephemeral server automatically):
+Run the self-contained 21-scenario HTTP, WebSocket, FinOps, i18n, winter atmosphere, and security test suite (spawns and stops its own ephemeral server automatically):
 
 ```bash
 npm test

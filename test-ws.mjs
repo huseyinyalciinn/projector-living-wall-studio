@@ -1,5 +1,5 @@
 // Self-contained test suite: spawns server.mjs on an ephemeral test port,
-// runs 16 HTTP/WebSocket/security/FinOps scenarios, and stops the server cleanly.
+// runs 21 HTTP/WebSocket/security/FinOps/winter-atmosphere scenarios, and stops the server cleanly.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -14,6 +14,7 @@ function startServer(port, extraEnv = {}) {
         ...process.env,
         PORT: String(port),
         WEATHER_PROVIDER: 'off',
+        WINTER_SNOW_DEFAULT: 'off',
         GEMINI_API_KEY: '',
         GOOGLE_API_KEY: '',
         PEXELS_API_KEY: '',
@@ -359,6 +360,43 @@ try {
     assert.equal(w2.self.score, 75);
     assert.equal(w2.self.color, originalColor);
     assert.equal(w2.self.name, 'Hero');
+  });
+
+  await runCase('20. set_winter_snow toggles winterSnow safely, ignores invalid payloads, and syncs via update_state', async () => {
+    // Default state should be false (opt-in safe)
+    const infoRes = await fetch(`${httpBase}/api/info`);
+    const infoData = await infoRes.json();
+    assert.equal(infoData.state.winterSnow, false);
+    assert.equal(infoData.weatherProvider, 'off');
+
+    // Toggle on via set_winter_snow
+    drawer.send(JSON.stringify({ type: 'set_winter_snow', enabled: true }));
+    const onWall = await wall.waitFor((m) => m.type === 'state' && m.state.winterSnow === true);
+    assert.equal(onWall.state.winterSnow, true);
+    const onPhone = await guesser.waitFor((m) => m.type === 'state' && m.state.winterSnow === true);
+    assert.equal(onPhone.state.winterSnow, true);
+
+    // Invalid payload must be ignored without flipping winterSnow
+    drawer.send(JSON.stringify({ type: 'set_winter_snow', enabled: 'yes' }));
+    drawer.send(JSON.stringify({ type: 'set_winter_snow', enabled: 123 }));
+    drawer.send(JSON.stringify({ type: 'update_state', windowScene: 2 }));
+    const stillOn = await wall.waitFor((m) => m.type === 'state' && m.state.windowScene === 2);
+    assert.equal(stillOn.state.winterSnow, true);
+
+    // Toggle back off via update_state
+    drawer.send(JSON.stringify({ type: 'update_state', winterSnow: false, windowScene: 0 }));
+    const offWall = await wall.waitFor((m) => m.type === 'state' && m.state.winterSnow === false && m.state.windowScene === 0);
+    assert.equal(offWall.state.winterSnow, false);
+  });
+
+  await runCase('21. WINTER_SNOW_DEFAULT=auto activates seasonal snow in Dec-Feb and stays off in Mar-Nov', async () => {
+    fallbackSrv = await startServer(primary.port + 1, { WINTER_SNOW_DEFAULT: 'auto' });
+    const res = await fetch(`http://127.0.0.1:${fallbackSrv.port}/api/info`);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    const m = new Date().getMonth();
+    const expectedSeasonal = m === 11 || m === 0 || m === 1;
+    assert.equal(data.state.winterSnow, expectedSeasonal);
   });
 } finally {
   for (const s of sockets) {

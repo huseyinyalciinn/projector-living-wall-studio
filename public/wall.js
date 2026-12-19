@@ -24,6 +24,7 @@ const maskedWord = document.getElementById('maskedWord');
 const scoreboardCard = document.getElementById('scoreboardCard');
 const scoreList = document.getElementById('scoreList');
 const soundToggleBtn = document.getElementById('soundToggleBtn');
+const winterToggleBtn = document.getElementById('winterToggleBtn');
 const fullscreenBtn = document.getElementById('fullscreenBtn');
 const toastBanner = document.getElementById('toastBanner');
 const toastTitle = document.getElementById('toastTitle');
@@ -60,6 +61,7 @@ let appState = {
   portalWeatherOverride: 'live',
   portalMediaMode: 'live',
   showQrCorner: true,
+  winterSnow: false,
   wordChallenge: null
 };
 
@@ -210,6 +212,172 @@ const snowflakes = Array.from({ length: 120 }, () => ({
   drift: Math.random() * Math.PI * 2
 }));
 
+// Holding Winter Atmosphere (arctic-dark 3-layer parallax 60 FPS snow & frost overlay)
+const WINTER_ARCTIC_THEME = {
+  far: 'rgba(186, 230, 253, 0.30)',
+  mid: 'rgba(125, 211, 252, 0.48)',
+  near: 'rgba(241, 245, 249, 0.72)',
+  core: 'rgba(255, 255, 255, 0.90)'
+};
+const reducedMotionQuery = window.matchMedia
+  ? window.matchMedia('(prefers-reduced-motion: reduce)')
+  : { matches: false };
+const winterFlakes = [];
+let winterSnowAlpha = 0;
+let lastWinterFrameTs = 0;
+
+function initWinterFlake(f, randomY) {
+  const roll = Math.random();
+  const layer = roll < 0.45 ? 0 : roll < 0.82 ? 1 : 2; // 0=far, 1=mid, 2=near crystal
+  f.layer = layer;
+  f.x = Math.random() * W;
+  f.y = randomY ? Math.random() * H : -16;
+  const scale = W >= 1500 ? 1.25 : 1;
+  f.r =
+    layer === 0
+      ? (1.0 + Math.random() * 0.8) * scale
+      : layer === 1
+        ? (2.0 + Math.random() * 1.4) * scale
+        : (3.6 + Math.random() * 2.4) * scale;
+  f.vy =
+    layer === 0
+      ? 0.32 + Math.random() * 0.28
+      : layer === 1
+        ? 0.56 + Math.random() * 0.42
+        : 0.82 + Math.random() * 0.48;
+  f.vx = (Math.random() - 0.5) * 0.35;
+  f.phase = Math.random() * Math.PI * 2;
+  f.sway = 0.22 + Math.random() * 0.36;
+  f.angle = Math.random() * Math.PI;
+  f.spin = (Math.random() - 0.5) * 0.012;
+  return f;
+}
+
+function resizeWinterFlakes() {
+  const target = W >= 1500 ? 96 : W < 768 ? 42 : 68;
+  while (winterFlakes.length < target) {
+    winterFlakes.push(initWinterFlake({}, true));
+  }
+  if (winterFlakes.length > target) {
+    winterFlakes.length = target;
+  }
+}
+resizeWinterFlakes();
+
+function drawWinterCrystal(x, y, r, angle) {
+  fctx.save();
+  fctx.translate(x, y);
+  fctx.rotate(angle);
+  fctx.strokeStyle = WINTER_ARCTIC_THEME.near;
+  fctx.lineWidth = Math.max(1.0, r * 0.22);
+  fctx.lineCap = 'round';
+  fctx.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI) / 3;
+    const dx = Math.cos(a) * r;
+    const dy = Math.sin(a) * r;
+    fctx.moveTo(-dx, -dy);
+    fctx.lineTo(dx, dy);
+    if (r >= 4.8) {
+      const bx = dx * 0.62;
+      const by = dy * 0.62;
+      const px = -Math.sin(a) * r * 0.28;
+      const py = Math.cos(a) * r * 0.28;
+      fctx.moveTo(bx, by);
+      fctx.lineTo(bx + px + Math.cos(a) * r * 0.22, by + py + Math.sin(a) * r * 0.22);
+      fctx.moveTo(bx, by);
+      fctx.lineTo(bx - px + Math.cos(a) * r * 0.22, by - py + Math.sin(a) * r * 0.22);
+      fctx.moveTo(-bx, -by);
+      fctx.lineTo(-bx + px - Math.cos(a) * r * 0.22, -by + py - Math.sin(a) * r * 0.22);
+      fctx.moveTo(-bx, -by);
+      fctx.lineTo(-bx - px - Math.cos(a) * r * 0.22, -by - py - Math.sin(a) * r * 0.22);
+    }
+  }
+  fctx.stroke();
+  fctx.beginPath();
+  fctx.arc(0, 0, r * 0.32, 0, Math.PI * 2);
+  fctx.fillStyle = WINTER_ARCTIC_THEME.core;
+  fctx.fill();
+  fctx.restore();
+}
+
+function drawWinterFrostCorners(ts) {
+  const rad = Math.min(W, H) * 0.30;
+  const shimmer = 0.90 + 0.10 * Math.sin(ts * 0.0012);
+  const corners = [
+    [0, 0, 1, 1],
+    [W, 0, -1, 1],
+    [0, H, 1, -1],
+    [W, H, -1, -1]
+  ];
+  for (const [cx, cy, sx, sy] of corners) {
+    const g = fctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+    g.addColorStop(0, `rgba(186, 230, 253, ${(0.20 * shimmer).toFixed(3)})`);
+    g.addColorStop(0.4, `rgba(125, 211, 252, ${(0.08 * shimmer).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(125, 211, 252, 0)');
+    fctx.fillStyle = g;
+    fctx.fillRect(sx > 0 ? 0 : W - rad, sy > 0 ? 0 : H - rad, rad, rad);
+
+    // Subtle delicate frost crystalline arcs along window corner glass
+    fctx.save();
+    fctx.translate(cx, cy);
+    fctx.scale(sx, sy);
+    fctx.strokeStyle = `rgba(224, 242, 254, ${(0.18 * shimmer).toFixed(3)})`;
+    fctx.lineWidth = 1.25;
+    fctx.lineCap = 'round';
+    const arcLen = Math.min(W, H) * 0.11;
+    fctx.beginPath();
+    fctx.moveTo(arcLen * 0.18, 0);
+    fctx.quadraticCurveTo(arcLen * 0.35, arcLen * 0.32, arcLen * 0.72, arcLen * 0.16);
+    fctx.moveTo(0, arcLen * 0.22);
+    fctx.quadraticCurveTo(arcLen * 0.28, arcLen * 0.42, arcLen * 0.14, arcLen * 0.78);
+    fctx.moveTo(arcLen * 0.08, arcLen * 0.08);
+    fctx.lineTo(arcLen * 0.46, arcLen * 0.44);
+    fctx.stroke();
+    fctx.restore();
+  }
+}
+
+function renderWinterAtmosphere(ts) {
+  const targetAlpha = appState.winterSnow ? 1 : 0;
+  const rawDt = lastWinterFrameTs ? ts - lastWinterFrameTs : 16.667;
+  lastWinterFrameTs = ts;
+  const dtFactor = Math.min(2.5, Math.max(0.25, rawDt / 16.667));
+
+  if (winterSnowAlpha < targetAlpha) {
+    winterSnowAlpha = Math.min(1, winterSnowAlpha + 0.055 * dtFactor);
+  } else if (winterSnowAlpha > targetAlpha) {
+    winterSnowAlpha = Math.max(0, winterSnowAlpha - 0.07 * dtFactor);
+  }
+  if (winterSnowAlpha <= 0.005) return;
+
+  const advance = !reducedMotionQuery.matches;
+  fctx.save();
+  fctx.globalAlpha = winterSnowAlpha;
+  drawWinterFrostCorners(ts);
+
+  for (let i = 0; i < winterFlakes.length; i++) {
+    const f = winterFlakes[i];
+    if (advance) {
+      f.y += f.vy * dtFactor;
+      f.x += (Math.sin(ts * 0.0008 + f.phase) * f.sway + f.vx) * dtFactor;
+      f.angle += f.spin * dtFactor;
+      if (f.y > H + 18 || f.x < -20 || f.x > W + 20) {
+        initWinterFlake(f, false);
+      }
+    }
+    if (f.layer === 2) {
+      drawWinterCrystal(f.x, f.y, f.r, f.angle);
+    } else {
+      fctx.beginPath();
+      fctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      fctx.fillStyle = f.layer === 0 ? WINTER_ARCTIC_THEME.far : WINTER_ARCTIC_THEME.mid;
+      fctx.fill();
+    }
+  }
+  fctx.restore();
+}
+
 const fxParticles = [];
 const guessBubbles = [];
 let lightningFlash = 0;
@@ -341,8 +509,15 @@ function startProceduralSequencer() {
 
 // Resize handling
 window.addEventListener('resize', () => {
+  const prevW = W || 1;
+  const prevH = H || 1;
   W = stageCanvas.width = drawCanvas.width = fxCanvas.width = window.innerWidth;
   H = stageCanvas.height = drawCanvas.height = fxCanvas.height = window.innerHeight;
+  for (let i = 0; i < winterFlakes.length; i++) {
+    winterFlakes[i].x = (winterFlakes[i].x / prevW) * W;
+    winterFlakes[i].y = (winterFlakes[i].y / prevH) * H;
+  }
+  resizeWinterFlakes();
   rebuildDrawCanvas();
 });
 
@@ -390,6 +565,11 @@ document.querySelectorAll('.mode-btn[data-mode]').forEach((btn) => {
 });
 
 soundToggleBtn.addEventListener('click', () => toggleSound());
+if (winterToggleBtn) {
+  winterToggleBtn.addEventListener('click', () => {
+    sendWs({ type: 'set_winter_snow', enabled: !appState.winterSnow });
+  });
+}
 fullscreenBtn.addEventListener('click', () => {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen?.();
@@ -531,6 +711,15 @@ function applyUiForState() {
   setTxt('dockGun', pack.modeGun);
   setTxt('qrScanTitle', pack.scanTitle);
   soundToggleBtn.textContent = soundEnabled ? pack.soundOn : pack.soundOff;
+  if (winterToggleBtn) {
+    const isSnowOn = Boolean(appState.winterSnow);
+    winterToggleBtn.textContent = pack.winterDock;
+    winterToggleBtn.classList.toggle('winter-active', isSnowOn);
+    winterToggleBtn.setAttribute('aria-pressed', String(isSnowOn));
+    const snowAria = isSnowOn ? pack.winterAriaOn : pack.winterAriaOff;
+    winterToggleBtn.setAttribute('aria-label', snowAria);
+    winterToggleBtn.title = snowAria;
+  }
 
   document.querySelectorAll('.mode-btn[data-mode]').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === appState.mode);
@@ -1110,8 +1299,10 @@ function renderLivingPortal(t) {
     ctx.restore();
   }
 
-  // Weather Particles inside Portal
-  drawSkyWeatherParticles(cond, t, { x: px, y: py, w: pw, h: ph });
+  // Weather Particles inside Portal (skip flat snow dots when 3-layer winter overlay is active)
+  if (!(cond === 'snow' && appState.winterSnow)) {
+    drawSkyWeatherParticles(cond, t, { x: px, y: py, w: pw, h: ph });
+  }
 
   ctx.restore();
 
@@ -1210,7 +1401,9 @@ function renderFakeWindow(t) {
       ctx.closePath();
       ctx.fill();
     }
-    drawSkyWeatherParticles('snow', t, { x: wx, y: wy, w: ww, h: wh });
+    if (!appState.winterSnow) {
+      drawSkyWeatherParticles('snow', t, { x: wx, y: wy, w: ww, h: wh });
+    }
   } else if (scene.theme === 'space') {
     ctx.fillStyle = '#010308';
     ctx.fillRect(0, 0, W, H);
@@ -1582,8 +1775,11 @@ function renderLightGunArena(t) {
   }
 }
 
-function renderFxOverlay() {
+function renderFxOverlay(ts = 0) {
   fctx.clearRect(0, 0, W, H);
+
+  // 3-layer parallax winter snowfall & frosted corner shimmer over any active scene
+  renderWinterAtmosphere(ts);
 
   // Live Player Cursors / Light Gun Crosshairs
   if (appState.mode === 'lightgun' || appState.mode === 'draw') {
@@ -1689,7 +1885,7 @@ function animate(t) {
   else if (appState.mode === 'draw') renderDrawBackdrop(t);
   else if (appState.mode === 'lightgun') renderLightGunArena(t);
 
-  renderFxOverlay();
+  renderFxOverlay(t);
   requestAnimationFrame(animate);
 }
 
