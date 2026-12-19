@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Projector Living Wall Studio — Interactive 100" Projection Wall</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2300f5d4' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%2338bdf8'/%3E%3C/svg%3E">
   <meta name="description" content="Turn any smart projector into a 100-inch interactive living wall and multiplayer party stage controlled from phones via QR code. Zero cloud, zero app install, open source MIT.">
   <link rel="canonical" href="https://huseyinyalciinn.github.io/projector-living-wall-studio/">
 
@@ -56,6 +57,9 @@
     .nav {
       display: flex; align-items: center; justify-content: space-between;
       gap: 1rem; padding-block: 0.9rem; flex-wrap: wrap;
+    }
+    .nav-controls {
+      display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
     }
     .brand { font-weight: 800; font-size: 1.15rem; color: var(--accent); text-decoration: none; }
     select {
@@ -129,16 +133,18 @@
 <header>
   <div class="container nav">
     <a class="brand" href="#">📽️ Projector Living Wall Studio</a>
-    <select id="langSelect" aria-label="Select Language">
-      <option value="tr">🇹🇷 Türkçe</option>
-      <option value="en">🇬🇧 English</option>
-      <option value="de">🇩🇪 Deutsch</option>
-      <option value="es">🇪🇸 Español</option>
-      <option value="fr">🇫🇷 Français</option>
-      <option value="ar">🇸🇦 العربية</option>
-      <option value="zh">🇨🇳 简体中文</option>
-      <option value="ja">🇯🇵 日本語</option>
-    </select>
+    <div class="nav-controls" id="winterMount">
+      <select id="langSelect" aria-label="Select Language">
+        <option value="tr">🇹🇷 Türkçe</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="ar">🇸🇦 العربية</option>
+        <option value="zh">🇨🇳 简体中文</option>
+        <option value="ja">🇯🇵 日本語</option>
+      </select>
+    </div>
   </div>
 </header>
 
@@ -179,6 +185,10 @@
       <h2 data-i18n="m5Title">🔫 Phone Light Gun Arena</h2>
       <p data-i18n="m5Desc">Aim with your phone gyroscope or 120Hz laser touchpad in a multiplayer arcade arena.</p>
     </article>
+    <article class="card">
+      <h2 data-i18n="m6Title">❄️ Winter Window &amp; 60 FPS Snowfall</h2>
+      <p data-i18n="m6Desc">3-layer arctic-dark snowfall &amp; frosted glass corners over any city or mode — auto-active Dec–Feb with 1-tap phone toggle.</p>
+    </article>
   </section>
 
   <section id="quickstart">
@@ -218,6 +228,7 @@ const I18N = {
     m3Title: "🎵 60 FPS Müzik Görselleştirici", m3Desc: "4 gerçek zamanlı shader sahnesi, 3 dahili ritim motoru ve canlı mikrofon FFT senkronu.",
     m4Title: "🎨 QR Ortak Çizim & Çiz-Bil", m4Desc: "Duvardaki QR kodu okutan herkes neon fırçalarla aynı anda çizer veya Çiz-Bil oynar.",
     m5Title: "🔫 Telefon Işık Tabancası", m5Desc: "Jiroskop veya 120Hz dokunmatik ped ile duvarda uçan hedefleri vuran çok oyunculu arena.",
+    m6Title: "❄️ Kar Yağışı & Kış Penceresi", m6Desc: "Herhangi bir şehir veya sahnenin üzerinde 3 katmanlı 60 FPS kar ve kırağı köşeleri — Aralık–Şubat otomatik, telefondan tek dokunuş.",
     qsTitle: "Hızlı Başlangıç (Yerel Wi-Fi)",
     qsNote: "Bilgisayarınızda Node.js 18+ gerektirir. Windows'ta doğrudan Projeksiyonu_Baslat.bat dosyasına çift tıklayabilirsiniz.",
     footerDev: "👨‍💻 Hüseyin Yalçın tarafından geliştirilmiştir"
@@ -234,6 +245,7 @@ const I18N = {
     m3Title: "🎵 60 FPS Music Visualizer", m3Desc: "4 real-time shaders, 3 synth rhythm engines, and live microphone FFT audio sync.",
     m4Title: "🎨 QR Drawing & Pictionary", m4Desc: "Guests scan the wall QR code to draw together with neon brushes or play Draw & Guess.",
     m5Title: "🔫 Phone Light Gun Arena", m5Desc: "Aim with your phone gyroscope or 120Hz laser touchpad in a multiplayer arcade arena.",
+    m6Title: "❄️ Winter Window & 60 FPS Snowfall", m6Desc: "3-layer arctic-dark snowfall & frosted glass corners over any city or mode — auto-active Dec–Feb with 1-tap phone toggle.",
     qsTitle: "Quick Start (Local Wi-Fi)",
     qsNote: "Requires Node.js 18+ on your PC/laptop. On Windows, you can also double-click Projeksiyonu_Baslat.bat.",
     footerDev: "👨‍💻 Developed by Hüseyin Yalçın"
@@ -250,6 +262,7 @@ const I18N = {
     m3Title: "🎵 60-FPS-Musikvisualisierer", m3Desc: "4 Echtzeit-Shader, 3 Synth-Rhythmen und Live-Mikrofon-FFT.",
     m4Title: "🎨 QR-Zeichnen & Pictionary", m4Desc: "Alle Gäste zeichnen gleichzeitig mit Neon-Pinseln auf der Wand.",
     m5Title: "🔫 Handy-Lichtpistole", m5Desc: "Ziele per Gyroskop oder 120-Hz-Touchpad in der Multiplayer-Arena.",
+    m6Title: "❄️ Winterfenster & 60-FPS-Schneefall", m6Desc: "3-lagiger Schneefall & Frost-Ecken über jeder Szene — Dez–Feb automatisch oder per 1-Tipp vom Handy.",
     qsTitle: "Schnellstart (Lokales WLAN)",
     qsNote: "Erfordert Node.js 18+. Unter Windows genügt ein Doppelklick auf Projeksiyonu_Baslat.bat.",
     footerDev: "👨‍💻 Entwickelt von Hüseyin Yalçın"
@@ -266,6 +279,7 @@ const I18N = {
     m3Title: "🎵 Visualizador Musical 60 FPS", m3Desc: "4 shaders en vivo, 3 sintetizadores y sincronización FFT por micrófono.",
     m4Title: "🎨 Dibujo QR y Pictionary", m4Desc: "Escanea el QR para dibujar juntos con pinceles de neón.",
     m5Title: "🔫 Pistola de Luz Móvil", m5Desc: "Apunta con giroscopio o panel táctil de 120Hz en la arena multijugador.",
+    m6Title: "❄️ Ventana de Invierno y Nieve 60 FPS", m6Desc: "Nieve en 3 capas y escarcha sutil sobre cualquier escena — automático de dic. a feb. o con 1 toque desde el móvil.",
     qsTitle: "Inicio Rápido (Wi-Fi Local)",
     qsNote: "Requiere Node.js 18+. En Windows también puedes hacer doble clic en Projeksiyonu_Baslat.bat.",
     footerDev: "👨‍💻 Desarrollado por Hüseyin Yalçın"
@@ -282,6 +296,7 @@ const I18N = {
     m3Title: "🎵 Visualiseur Musical 60 FPS", m3Desc: "4 shaders temps réel, 3 synthés et synchronisation micro FFT.",
     m4Title: "🎨 Dessin QR & Pictionary", m4Desc: "Dessinez ensemble au néon en scannant simplement le QR code.",
     m5Title: "🔫 Pistolet Lumineux Mobile", m5Desc: "Visez au gyroscope ou pavé tactile 120Hz en arène multijoueur.",
+    m6Title: "❄️ Fenêtre d'Hiver & Neige 60 FPS", m6Desc: "Neige 3 couches et coins givrés sur chaque scène — actif auto déc.–févr. et commutable en 1 geste sur mobile.",
     qsTitle: "Démarrage Rapide (Wi-Fi Local)",
     qsNote: "Nécessite Node.js 18+. Sous Windows, double-cliquez simplement sur Projeksiyonu_Baslat.bat.",
     footerDev: "👨‍💻 Développé par Hüseyin Yalçın"
@@ -298,6 +313,7 @@ const I18N = {
     m3Title: "🎵 مُصوّر الموسيقى 60 FPS", m3Desc: "4 مؤثرات فورية، 3 إيقاعات ومزامنة الميكروفون الحية.",
     m4Title: "🎨 الرسم الجماعي عبر QR", m4Desc: "امسح الرمز للرسم معاً بفرش النيون على الجدار.",
     m5Title: "🔫 مسدس الليزر بالهاتف", m5Desc: "صوّب بالجيروسكوب أو اللمس 120Hz في ساحة تصويب جماعية.",
+    m6Title: "❄️ نافذة الشتاء وتساقط الثلج 60 FPS", m6Desc: "تساقط ثلج ثلاثي الطبقات وصقيع خفيف فوق أي مشهد — تلقائي في الشتاء وبلمسة واحدة من الهاتف.",
     qsTitle: "التشغيل السريع (شبكة Wi-Fi المحلية)",
     qsNote: "يتطلب Node.js 18+. على نظام ويندوز يمكنك النقر المزدوج على Projeksiyonu_Baslat.bat.",
     footerDev: "👨‍💻 طُوّر بواسطة حسين يالتشين (Hüseyin Yalçın)"
@@ -314,6 +330,7 @@ const I18N = {
     m3Title: "🎵 60 FPS 音乐可视化", m3Desc: "4 套实时着色器、3 种合成器节奏与麦克风 FFT 同步。",
     m4Title: "🎨 扫码画板 & 你画我猜", m4Desc: "扫码即可多人同时用霓虹画笔在百寸墙面创作。",
     m5Title: "🔫 手机光枪射击场", m5Desc: "陀螺仪或 120Hz 触控瞄准的多人街机射击。",
+    m6Title: "❄️ 冬日飘雪与霜窗 60 FPS", m6Desc: "三层视差飘雪与轻霜边角覆盖任意场景 — 12 月至 2 月自动开启，手机一键切换。",
     qsTitle: "快速启动（本地 Wi-Fi）",
     qsNote: "需要 Node.js 18+。在 Windows 上也可直接双击 Projeksiyonu_Baslat.bat 启动。",
     footerDev: "👨‍💻 由 Hüseyin Yalçın 开发"
@@ -330,6 +347,7 @@ const I18N = {
     m3Title: "🎵 60 FPS 音楽ビジュアライザー", m3Desc: "4 種のリアルタイムシェーダー、内蔵シンセ、マイク FFT 同期。",
     m4Title: "🎨 QR お絵かき＆クイズ", m4Desc: "全員同時にネオンブラシで壁に描けます。",
     m5Title: "🔫 スマホ・ライトガン", m5Desc: "ジャイロや 120Hz タッチで狙うマルチプレイ射撃。",
+    m6Title: "❄️ 冬の雪ウィンドウ 60 FPS", m6Desc: "どのシーンにも重ねられる 3 層パララックス降雪と霜コーナー — 12〜2 月は自動有効、スマホから 1 タップ切替。",
     qsTitle: "クイックスタート（ローカル Wi-Fi）",
     qsNote: "Node.js 18 以上が必要です。Windows では Projeksiyonu_Baslat.bat のダブルクリックでも起動できます。",
     footerDev: "👨‍💻 開発者: Hüseyin Yalçın"
@@ -348,6 +366,9 @@ function applyLang(code) {
     const k = el.getAttribute("data-i18n");
     if (pack[k]) el.textContent = pack[k];
   });
+  if (window.HuseyinWinterSnow && typeof window.HuseyinWinterSnow.sync === "function") {
+    window.HuseyinWinterSnow.sync();
+  }
 }
 sel.addEventListener("change", e => applyLang(e.target.value));
 const preferred = Array.isArray(navigator.languages) && navigator.languages.length
@@ -358,5 +379,6 @@ const matched = preferred
   .find(iso => Boolean(I18N[iso]));
 applyLang(matched || "en");
 </script>
+<script src="./winter-snow.js" data-winter-theme="arctic-dark" data-winter-toggle-mount="#winterMount" defer></script>
 </body>
 </html>
