@@ -13,6 +13,19 @@
 
 </div>
 
+<table>
+  <tr>
+    <td width="79%" align="center">
+      <img src="../screenshots/wall-1920x1080.png" alt="1920x1080 Projektör Yaşayan Duvar (#000000 Optik Siyah Çerçeve)" />
+      <br /><sub><b>100&quot; Projektör Duvarı (1920×1080)</b> — Saf <code>#000000</code> optik siyah çerçeve, canlı hava portalı ve köşe QR</sub>
+    </td>
+    <td width="21%" align="center">
+      <img src="../screenshots/phone-390x844.png" alt="390x844 QR Telefon Kumandası ve Çiz-Bil Ekranı" />
+      <br /><sub><b>QR Telefon Kumandası (390×844)</b> — Kurulumsuz</sub>
+    </td>
+  </tr>
+</table>
+
 ![Projektör Duvar Stüdyosu Mimarisi](../screenshots/architecture.svg)
 
 ## 🎮 İçindeki 5 İnteraktif Mod
@@ -40,7 +53,7 @@ npm start
 
 ## 🧪 Doğrulama Testi
 
-Sunucu çalışırken ikinci bir terminalde:
+Kendi geçici test sunucusunu otomatik başlatıp durduran 13 senaryolu WebSocket ve güvenlik test paketini çalıştırmak için:
 
 ```bash
 npm test

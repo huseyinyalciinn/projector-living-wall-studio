@@ -13,6 +13,19 @@
 
 </div>
 
+<table>
+  <tr>
+    <td width="79%" align="center">
+      <img src="screenshots/wall-1920x1080.png" alt="1920x1080 Projector Living Wall (#000000 Optical Black Framing)" />
+      <br /><sub><b>100&quot; Projector Wall (1920×1080)</b> — True <code>#000000</code> framing, live weather portal &amp; corner QR</sub>
+    </td>
+    <td width="21%" align="center">
+      <img src="screenshots/phone-390x844.png" alt="390x844 QR Phone Remote &amp; Pictionary Controller" />
+      <br /><sub><b>QR Phone Remote (390×844)</b> — Zero app install</sub>
+    </td>
+  </tr>
+</table>
+
 ![Projector Living Wall Studio Architecture](screenshots/architecture.svg)
 
 ## 🎮 5 Interactive Modes
@@ -52,7 +65,7 @@ Place Android `platform-tools` (`adb.exe`) in `tools/` if you want the batch scr
 
 ## 🧪 Verification & Smoke Test
 
-Start the server (`npm start`), then in another terminal run:
+Run the self-contained 13-scenario HTTP, WebSocket, and security test suite (spawns and stops its own ephemeral server automatically):
 
 ```bash
 npm test

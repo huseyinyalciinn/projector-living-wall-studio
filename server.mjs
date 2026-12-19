@@ -229,6 +229,17 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = parseRequestUrl(req);
 
+    if (url.pathname === '/favicon.ico') {
+      const iconSvg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#070b14"/><circle cx="32" cy="32" r="18" fill="none" stroke="#00f5d4" stroke-width="5"/><circle cx="32" cy="32" r="7" fill="#38bdf8"/></svg>';
+      res.writeHead(200, {
+        'Content-Type': 'image/svg+xml',
+        'Cache-Control': 'public, max-age=86400'
+      });
+      res.end(iconSvg);
+      return;
+    }
+
     if (url.pathname === '/api/info') {
       const lanIp = getLanIp();
       const phoneUrl = `http://${lanIp}:${activePort}/phone`;

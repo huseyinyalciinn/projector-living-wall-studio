@@ -79,8 +79,28 @@
     .btn:hover { transform: translateY(-1px); }
     .btn-primary { background: linear-gradient(135deg, var(--accent), var(--blue)); color: #05111f; }
     .btn-secondary { border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    .showcase-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 3.84fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: stretch;
+      margin: 2.25rem auto 0;
+    }
+    .showcase-pair img {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      border-radius: 0.95rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+      background: #000;
+    }
+    @media (max-width: 720px) {
+      .showcase-pair { grid-template-columns: 1fr; }
+      .showcase-pair img:last-child { max-inline-size: 280px; margin-inline: auto; }
+    }
     .arch-shot {
-      display: block; margin: 2.25rem auto 0; max-inline-size: 100%; block-size: auto;
+      display: block; margin: 1.25rem auto 0; max-inline-size: 100%; block-size: auto;
       border-radius: 0.95rem; border: 1px solid var(--border);
       box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
     }
@@ -131,7 +151,11 @@
       <a class="btn btn-primary" href="#quickstart" data-i18n="ctaStart">🚀 Quick Start</a>
       <a class="btn btn-secondary" href="https://github.com/huseyinyalciinn/projector-living-wall-studio" target="_blank" rel="noopener" data-i18n="ctaCode">💻 View on GitHub</a>
     </div>
-    <img class="arch-shot" src="https://raw.githubusercontent.com/huseyinyalciinn/projector-living-wall-studio/main/screenshots/architecture.svg" alt="Projector Living Wall Studio Real-Time LAN Architecture" width="960" height="420" fetchpriority="high">
+    <div class="showcase-pair">
+      <img src="https://raw.githubusercontent.com/huseyinyalciinn/projector-living-wall-studio/main/screenshots/wall-1920x1080.png" alt="Projector Living Wall Studio 1920x1080 #000000 True-Black Wall View" width="1920" height="1080" fetchpriority="high">
+      <img src="https://raw.githubusercontent.com/huseyinyalciinn/projector-living-wall-studio/main/screenshots/phone-390x844.png" alt="Projector Living Wall Studio 390x844 QR Phone Remote &amp; Pictionary View" width="390" height="844" loading="lazy">
+    </div>
+    <img class="arch-shot" src="https://raw.githubusercontent.com/huseyinyalciinn/projector-living-wall-studio/main/screenshots/architecture.svg" alt="Projector Living Wall Studio Real-Time LAN Architecture" width="960" height="420" loading="lazy">
   </section>
 
   <section class="grid" aria-label="Interactive Modes">
