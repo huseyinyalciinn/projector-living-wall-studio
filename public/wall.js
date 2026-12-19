@@ -26,6 +26,8 @@ const fullscreenBtn = document.getElementById('fullscreenBtn');
 const toastBanner = document.getElementById('toastBanner');
 const toastTitle = document.getElementById('toastTitle');
 const toastSub = document.getElementById('toastSub');
+const portalVideo = document.getElementById('portalVideo');
+const mediaAttribution = document.getElementById('mediaAttribution');
 
 let W = (stageCanvas.width = drawCanvas.width = fxCanvas.width = window.innerWidth);
 let H = (stageCanvas.height = drawCanvas.height = fxCanvas.height = window.innerHeight);
@@ -53,9 +55,120 @@ let appState = {
   visualizerBeatStyle: 0,
   portalCity: 'Istanbul',
   portalWeatherOverride: 'live',
+  portalMediaMode: 'live',
   showQrCorner: true,
   wordChallenge: null
 };
+
+let portalMedia = {
+  kind: 'procedural',
+  url: '',
+  source: 'procedural',
+  attribution: '',
+  attributionUrl: ''
+};
+let activePortalImage = null;
+let activePortalVideoReady = false;
+let loadedMediaUrl = '';
+let mediaFadeAlpha = 0;
+let mediaFadeStartMs = 0;
+let aiGeneratingCity = '';
+
+function updateMediaAttributionHud() {
+  if (!mediaAttribution) return;
+  if (
+    appState.mode === 'portal' &&
+    appState.portalMediaMode !== 'procedural' &&
+    portalMedia.kind !== 'procedural' &&
+    portalMedia.attribution
+  ) {
+    mediaAttribution.textContent = portalMedia.attribution;
+    if (portalMedia.attributionUrl) {
+      mediaAttribution.href = portalMedia.attributionUrl;
+      mediaAttribution.style.pointerEvents = 'auto';
+    } else {
+      mediaAttribution.removeAttribute('href');
+      mediaAttribution.style.pointerEvents = 'none';
+    }
+    mediaAttribution.style.display = '';
+  } else {
+    mediaAttribution.style.display = 'none';
+  }
+}
+
+function applyPortalMedia(nextMedia) {
+  if (!nextMedia || typeof nextMedia !== 'object') return;
+  portalMedia = { ...portalMedia, ...nextMedia };
+  updateMediaAttributionHud();
+
+  if (portalMedia.kind === 'procedural' || !portalMedia.url || appState.portalMediaMode === 'procedural') {
+    loadedMediaUrl = '';
+    activePortalImage = null;
+    activePortalVideoReady = false;
+    mediaFadeAlpha = 0;
+    if (portalVideo) {
+      try {
+        portalVideo.pause();
+        portalVideo.removeAttribute('src');
+      } catch {}
+    }
+    return;
+  }
+
+  if (portalMedia.url === loadedMediaUrl && (activePortalImage || activePortalVideoReady)) {
+    return;
+  }
+  loadedMediaUrl = portalMedia.url;
+
+  if (portalMedia.kind === 'video' && portalVideo) {
+    activePortalImage = null;
+    activePortalVideoReady = false;
+    const targetUrl = portalMedia.url;
+    const loadVideo = (withCors) => {
+      if (withCors) portalVideo.crossOrigin = 'anonymous';
+      else portalVideo.removeAttribute('crossorigin');
+      portalVideo.onloadeddata = () => {
+        if (loadedMediaUrl !== targetUrl) return;
+        activePortalVideoReady = true;
+        mediaFadeStartMs = performance.now();
+        mediaFadeAlpha = 0.04;
+        portalVideo.play().catch(() => {});
+      };
+      portalVideo.onerror = () => {
+        if (loadedMediaUrl !== targetUrl) return;
+        if (withCors) loadVideo(false);
+        else activePortalVideoReady = false;
+      };
+      portalVideo.src = targetUrl;
+      portalVideo.load();
+    };
+    loadVideo(true);
+  } else if (portalMedia.kind === 'image') {
+    if (portalVideo) {
+      try {
+        portalVideo.pause();
+      } catch {}
+    }
+    activePortalVideoReady = false;
+    const targetUrl = portalMedia.url;
+    const loadImg = (withCors) => {
+      const img = new Image();
+      if (withCors) img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (loadedMediaUrl !== targetUrl) return;
+        activePortalImage = img;
+        mediaFadeStartMs = performance.now();
+        mediaFadeAlpha = 0.04;
+      };
+      img.onerror = () => {
+        if (loadedMediaUrl !== targetUrl) return;
+        if (withCors) loadImg(false);
+      };
+      img.src = targetUrl;
+    };
+    loadImg(true);
+  }
+}
 
 let weather = {
   city: 'İstanbul',
@@ -334,6 +447,7 @@ async function initServerInfo() {
     const res = await fetch('/api/info');
     const info = await res.json();
     phoneUrlText.textContent = info.phoneUrl;
+    if (info.portalMedia) applyPortalMedia(info.portalMedia);
     const qrRes = await fetch(`/api/qr?text=${encodeURIComponent(info.phoneUrl)}`);
     const svgMarkup = await qrRes.text();
     const parser = new DOMParser();
@@ -408,7 +522,17 @@ function applyUiForState() {
   scoreboardCard.classList.toggle('visible', showScores && players.length > 0);
 
   if (appState.mode === 'portal') {
-    sceneSubLabel.textContent = `🌌 Gerçek Zamanlı Yaşayan Duvar Portalı • ${weather.city}`;
+    if (aiGeneratingCity) {
+      sceneSubLabel.textContent = `🍌 Nano Banana AI • ${aiGeneratingCity} canlı hava sahnesi üretiliyor...`;
+    } else if (portalMedia.source === 'nano-banana' && appState.portalMediaMode === 'ai') {
+      sceneSubLabel.textContent = `🍌 Nano Banana Sinematik Duvar • ${weather.city}`;
+    } else if (portalMedia.kind === 'video' && appState.portalMediaMode !== 'procedural') {
+      sceneSubLabel.textContent = `🎬 Canlı Gerçek Şehir Videosu • ${weather.city}`;
+    } else if (portalMedia.kind === 'image' && appState.portalMediaMode !== 'procedural') {
+      sceneSubLabel.textContent = `🌍 Canlı Gerçek Şehir Manzarası • ${weather.city}`;
+    } else {
+      sceneSubLabel.textContent = `🌌 Gerçek Zamanlı Yaşayan Duvar Portalı • ${weather.city}`;
+    }
   } else if (appState.mode === 'window') {
     sceneSubLabel.textContent = `🪟 Sahte Pencere: ${WINDOW_SCENES[appState.windowScene].name} (◀ ▶)`;
   } else if (appState.mode === 'visualizer') {
@@ -555,12 +679,32 @@ function connectWs() {
         appState = { ...appState, ...msg.state };
         players = msg.players || [];
         strokeHistory = msg.strokes || [];
+        if (msg.portalMedia) applyPortalMedia(msg.portalMedia);
         rebuildDrawCanvas();
         applyUiForState();
         break;
       case 'state':
         appState = { ...appState, ...msg.state };
+        if (appState.portalMediaMode === 'procedural') {
+          applyPortalMedia({ kind: 'procedural', url: '', source: 'procedural' });
+        }
         applyUiForState();
+        break;
+      case 'portal_media':
+        if (msg.media) applyPortalMedia(msg.media);
+        applyUiForState();
+        break;
+      case 'ai_scene_status':
+        if (msg.status === 'generating') {
+          aiGeneratingCity = msg.city || weather.city;
+          applyUiForState();
+        } else {
+          aiGeneratingCity = '';
+          if (msg.status === 'error' && msg.message) {
+            showToast('ℹ️ Bilgi', msg.message);
+          }
+          applyUiForState();
+        }
         break;
       case 'weather':
         weather = msg.weather;
@@ -638,8 +782,8 @@ function sendWs(obj) {
 
 function drawSkyWeatherParticles(cond, t, clipBounds) {
   if (cond === 'rain' || cond === 'storm') {
-    ctx.strokeStyle = 'rgba(175, 215, 255, 0.48)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(185, 222, 255, 0.54)';
+    ctx.lineWidth = 1.65;
     ctx.beginPath();
     for (const d of raindrops) {
       d.y += d.speed;
@@ -652,33 +796,109 @@ function drawSkyWeatherParticles(cond, t, clipBounds) {
       const px = clipBounds.x + d.x * clipBounds.w;
       const py = clipBounds.y + d.y * clipBounds.h;
       ctx.moveTo(px, py);
-      ctx.lineTo(px - 5, py + d.len);
+      ctx.lineTo(px - 6, py + d.len);
     }
     ctx.stroke();
 
-    if (cond === 'storm' && Math.random() < 0.006) {
-      lightningFlash = 0.85;
+    // Realistic window-pane water droplets gently sliding down glass
+    for (const d of raindrops) {
+      if (!d.glass) continue;
+      const gx = clipBounds.x + ((d.x * 1.37) % 1) * clipBounds.w;
+      const gy = clipBounds.y + ((d.y * 0.35 + t * 0.00004) % 1) * clipBounds.h;
+      ctx.fillStyle = 'rgba(215, 240, 255, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 2.2, 3.8, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (cond === 'storm' && Math.random() < 0.007) {
+      lightningFlash = 0.88;
     }
     if (lightningFlash > 0.01) {
-      ctx.fillStyle = `rgba(220, 238, 255, ${lightningFlash})`;
+      ctx.fillStyle = `rgba(224, 240, 255, ${lightningFlash})`;
       ctx.fillRect(clipBounds.x, clipBounds.y, clipBounds.w, clipBounds.h);
       lightningFlash *= 0.84;
     }
   } else if (cond === 'snow') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
     for (const s of snowflakes) {
       s.y += s.speed;
       if (s.y > 1) {
         s.y = -0.02;
         s.x = Math.random();
       }
-      const px = clipBounds.x + (s.x + Math.sin(t * 0.001 + s.drift) * 0.02) * clipBounds.w;
+      const px = clipBounds.x + (s.x + Math.sin(t * 0.001 + s.drift) * 0.022) * clipBounds.w;
       const py = clipBounds.y + s.y * clipBounds.h;
+      ctx.fillStyle = `rgba(255, 255, 255, ${s.r > 3 ? 0.88 : 0.62})`;
       ctx.beginPath();
       ctx.arc(px, py, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
   }
+}
+
+function drawCoverMediaInPortal(sourceEl, srcW, srcH, px, py, pw, ph, kenBurnsTime = 0) {
+  if (!srcW || !srcH) return;
+  const scaleBase = Math.max(pw / srcW, ph / srcH);
+  const zoom = kenBurnsTime > 0 ? 1.075 + 0.032 * Math.sin(kenBurnsTime * 0.00011) : 1.02;
+  const scale = scaleBase * zoom;
+  const drawW = srcW * scale;
+  const drawH = srcH * scale;
+  const panX = kenBurnsTime > 0 ? Math.sin(kenBurnsTime * 0.000075) * Math.min(36, (drawW - pw) * 0.35) : 0;
+  const panY = kenBurnsTime > 0 ? Math.cos(kenBurnsTime * 0.000055) * Math.min(20, (drawH - ph) * 0.3) : 0;
+  const dx = px + (pw - drawW) / 2 + panX;
+  const dy = py + (ph - drawH) / 2 + panY;
+  ctx.drawImage(sourceEl, dx, dy, drawW, drawH);
+}
+
+function drawPortalAtmosphericGrade(px, py, pw, ph, cond, isNight, isSunset, t, isAiBaked) {
+  // Subtle time-of-day & weather optical grade for real web photos/videos
+  if (!isAiBaked) {
+    if (cond === 'storm') {
+      ctx.fillStyle = 'rgba(8, 15, 28, 0.36)';
+      ctx.fillRect(px, py, pw, ph);
+    } else if (cond === 'rain') {
+      ctx.fillStyle = 'rgba(10, 22, 40, 0.22)';
+      ctx.fillRect(px, py, pw, ph);
+    } else if (isNight) {
+      ctx.fillStyle = 'rgba(5, 13, 32, 0.38)';
+      ctx.fillRect(px, py, pw, ph);
+    } else if (isSunset) {
+      const sg = ctx.createLinearGradient(0, py, 0, py + ph);
+      sg.addColorStop(0, 'rgba(72, 24, 108, 0.18)');
+      sg.addColorStop(0.65, 'rgba(255, 112, 48, 0.16)');
+      sg.addColorStop(1, 'rgba(18, 12, 28, 0.24)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(px, py, pw, ph);
+    }
+  }
+
+  // Drifting volumetric mist / horizon cloud wisps (zero CPU blur)
+  if (cond === 'cloudy' || cond === 'rain' || cond === 'storm' || cond === 'snow') {
+    for (let i = 0; i < 3; i++) {
+      const mx = px + ((0.2 + i * 0.34 + t * (0.000018 + i * 0.000006)) % 1.3 - 0.15) * pw;
+      const my = py + ph * (0.28 + i * 0.18);
+      const mr = pw * 0.32;
+      const mg = ctx.createRadialGradient(mx, my, 10, mx, my, mr);
+      mg.addColorStop(0, cond === 'storm' ? 'rgba(30, 44, 66, 0.22)' : 'rgba(220, 235, 255, 0.11)');
+      mg.addColorStop(1, 'rgba(220, 235, 255, 0)');
+      ctx.fillStyle = mg;
+      ctx.fillRect(px, py, pw, ph);
+    }
+  }
+
+  // Architectural inner window depth vignette
+  const vig = ctx.createRadialGradient(
+    px + pw * 0.5,
+    py + ph * 0.5,
+    pw * 0.32,
+    px + pw * 0.5,
+    py + ph * 0.5,
+    pw * 0.68
+  );
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(px, py, pw, ph);
 }
 
 function renderLivingPortal(t) {
@@ -703,98 +923,156 @@ function renderLivingPortal(t) {
   const isSunset = (hour >= 17 && hour < 19.5) || (hour >= 6.2 && hour < 8);
   const cond = getEffectiveWeatherCondition();
 
-  const skyGrad = ctx.createLinearGradient(0, py, 0, py + ph);
-  if (cond === 'storm') {
-    skyGrad.addColorStop(0, '#090d16');
-    skyGrad.addColorStop(0.6, '#1a2639');
-    skyGrad.addColorStop(1, '#2c3e55');
-  } else if (isSunset) {
-    skyGrad.addColorStop(0, '#1a103c');
-    skyGrad.addColorStop(0.48, '#7b2cbf');
-    skyGrad.addColorStop(0.78, '#ff6b35');
-    skyGrad.addColorStop(1, '#ffd166');
-  } else if (isNight) {
-    skyGrad.addColorStop(0, '#030613');
-    skyGrad.addColorStop(0.55, '#0b1536');
-    skyGrad.addColorStop(1, '#19335a');
-  } else {
-    skyGrad.addColorStop(0, '#0c4a8a');
-    skyGrad.addColorStop(0.6, '#3898ec');
-    skyGrad.addColorStop(1, '#a8e6ff');
-  }
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(px, py, pw, ph);
+  const hasLiveVideo =
+    appState.portalMediaMode !== 'procedural' &&
+    portalMedia.kind === 'video' &&
+    activePortalVideoReady &&
+    portalVideo &&
+    portalVideo.videoWidth > 0;
+  const hasLiveImage =
+    appState.portalMediaMode !== 'procedural' &&
+    portalMedia.kind === 'image' &&
+    activePortalImage &&
+    activePortalImage.naturalWidth > 0;
 
-  // Stars / Celestial Body
-  if (isNight || isSunset) {
-    for (const s of stars) {
-      const alpha = (0.35 + 0.65 * Math.sin(t * 0.002 + s.phase)) * (isSunset ? 0.45 : 1);
-      ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+  if (hasLiveVideo || hasLiveImage) {
+    const elapsedSec = Math.max(0, (performance.now() - mediaFadeStartMs) / 1000);
+    mediaFadeAlpha = Math.min(1, 0.05 + elapsedSec / 0.75);
+  } else {
+    mediaFadeAlpha = 0;
+  }
+
+  // Render lightweight procedural portal underneath while crossfading or in procedural mode
+  if (mediaFadeAlpha < 0.995) {
+    const skyGrad = ctx.createLinearGradient(0, py, 0, py + ph);
+    if (cond === 'storm') {
+      skyGrad.addColorStop(0, '#090d16');
+      skyGrad.addColorStop(0.6, '#1a2639');
+      skyGrad.addColorStop(1, '#2c3e55');
+    } else if (isSunset) {
+      skyGrad.addColorStop(0, '#1a103c');
+      skyGrad.addColorStop(0.48, '#7b2cbf');
+      skyGrad.addColorStop(0.78, '#ff6b35');
+      skyGrad.addColorStop(1, '#ffd166');
+    } else if (isNight) {
+      skyGrad.addColorStop(0, '#030613');
+      skyGrad.addColorStop(0.55, '#0b1536');
+      skyGrad.addColorStop(1, '#19335a');
+    } else {
+      skyGrad.addColorStop(0, '#0c4a8a');
+      skyGrad.addColorStop(0.6, '#3898ec');
+      skyGrad.addColorStop(1, '#a8e6ff');
+    }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(px, py, pw, ph);
+
+    if (isNight || isSunset) {
+      for (const s of stars) {
+        const alpha = (0.35 + 0.65 * Math.sin(t * 0.002 + s.phase)) * (isSunset ? 0.45 : 1);
+        ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(px + s.x * pw, py + s.y * ph * 0.62, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const celX = px + pw * (0.25 + 0.5 * Math.sin(t * 0.00005 + 0.9));
+    const celY = py + ph * 0.27;
+    const celGlow = ctx.createRadialGradient(celX, celY, 8, celX, celY, pw * 0.16);
+    if (isNight) {
+      celGlow.addColorStop(0, 'rgba(240, 248, 255, 0.96)');
+      celGlow.addColorStop(0.25, 'rgba(170, 215, 255, 0.32)');
+      celGlow.addColorStop(1, 'rgba(170, 215, 255, 0)');
+    } else {
+      celGlow.addColorStop(0, 'rgba(255, 245, 190, 1)');
+      celGlow.addColorStop(0.3, 'rgba(255, 160, 70, 0.45)');
+      celGlow.addColorStop(1, 'rgba(255, 120, 40, 0)');
+    }
+    ctx.fillStyle = celGlow;
+    ctx.beginPath();
+    ctx.arc(celX, celY, pw * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+
+    const lakeTop = py + ph * 0.72;
+    const layers = [
+      { h: 0.46, color: isNight ? '#0e1d3a' : '#2a5885', amp: 55, freq: 0.0035, speed: 0.00008 },
+      { h: 0.57, color: isNight ? '#091326' : '#1d3e63', amp: 42, freq: 0.0052, speed: 0.00014 },
+      { h: 0.67, color: isNight ? '#050b16' : '#112640', amp: 26, freq: 0.0075, speed: 0.00022 }
+    ];
+
+    for (const l of layers) {
+      ctx.fillStyle = l.color;
       ctx.beginPath();
-      ctx.arc(px + s.x * pw, py + s.y * ph * 0.62, s.r, 0, Math.PI * 2);
+      ctx.moveTo(px, lakeTop);
+      for (let x = 0; x <= pw; x += 14) {
+        const n =
+          Math.sin((x + t * l.speed * 1000) * l.freq) * l.amp +
+          Math.cos(x * l.freq * 2.1) * (l.amp * 0.45);
+        ctx.lineTo(px + x, py + ph * l.h + n);
+      }
+      ctx.lineTo(px + pw, lakeTop);
+      ctx.closePath();
       ctx.fill();
     }
-  }
 
-  // Glowing Moon or Sun
-  const celX = px + pw * (0.25 + 0.5 * Math.sin(t * 0.00005 + 0.9));
-  const celY = py + ph * 0.27;
-  const celGlow = ctx.createRadialGradient(celX, celY, 8, celX, celY, pw * 0.16);
-  if (isNight) {
-    celGlow.addColorStop(0, 'rgba(240, 248, 255, 0.96)');
-    celGlow.addColorStop(0.25, 'rgba(170, 215, 255, 0.32)');
-    celGlow.addColorStop(1, 'rgba(170, 215, 255, 0)');
-  } else {
-    celGlow.addColorStop(0, 'rgba(255, 245, 190, 1)');
-    celGlow.addColorStop(0.3, 'rgba(255, 160, 70, 0.45)');
-    celGlow.addColorStop(1, 'rgba(255, 120, 40, 0)');
-  }
-  ctx.fillStyle = celGlow;
-  ctx.beginPath();
-  ctx.arc(celX, celY, pw * 0.16, 0, Math.PI * 2);
-  ctx.fill();
+    const waterGrad = ctx.createLinearGradient(0, lakeTop, 0, py + ph);
+    waterGrad.addColorStop(0, isNight ? '#0b1b36' : isSunset ? '#642b58' : '#1b5d99');
+    waterGrad.addColorStop(1, '#02040a');
+    ctx.fillStyle = waterGrad;
+    ctx.fillRect(px, lakeTop, pw, py + ph - lakeTop);
 
-  // Parallax Mountain Layers + Shimmering Lake
-  const lakeTop = py + ph * 0.72;
-  const layers = [
-    { h: 0.46, color: isNight ? '#0e1d3a' : '#2a5885', amp: 55, freq: 0.0035, speed: 0.00008 },
-    { h: 0.57, color: isNight ? '#091326' : '#1d3e63', amp: 42, freq: 0.0052, speed: 0.00014 },
-    { h: 0.67, color: isNight ? '#050b16' : '#112640', amp: 26, freq: 0.0075, speed: 0.00022 }
-  ];
-
-  for (const l of layers) {
-    ctx.fillStyle = l.color;
-    ctx.beginPath();
-    ctx.moveTo(px, lakeTop);
-    for (let x = 0; x <= pw; x += 14) {
-      const n =
-        Math.sin((x + t * l.speed * 1000) * l.freq) * l.amp +
-        Math.cos(x * l.freq * 2.1) * (l.amp * 0.45);
-      ctx.lineTo(px + x, py + ph * l.h + n);
+    ctx.strokeStyle = isNight ? 'rgba(180, 225, 255, 0.22)' : 'rgba(255, 220, 150, 0.32)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 24; i++) {
+      const ry = lakeTop + 10 + i * ((ph * 0.26) / 24);
+      const spread = 24 + i * 5;
+      const offset = Math.sin(t * 0.003 + i) * 14;
+      ctx.beginPath();
+      ctx.moveTo(celX - spread + offset, ry);
+      ctx.lineTo(celX + spread + offset, ry);
+      ctx.stroke();
     }
-    ctx.lineTo(px + pw, lakeTop);
-    ctx.closePath();
-    ctx.fill();
   }
 
-  // Reflective Water
-  const waterGrad = ctx.createLinearGradient(0, lakeTop, 0, py + ph);
-  waterGrad.addColorStop(0, isNight ? '#0b1b36' : isSunset ? '#642b58' : '#1b5d99');
-  waterGrad.addColorStop(1, '#02040a');
-  ctx.fillStyle = waterGrad;
-  ctx.fillRect(px, lakeTop, pw, py + ph - lakeTop);
-
-  // Shimmering water reflections
-  ctx.strokeStyle = isNight ? 'rgba(180, 225, 255, 0.22)' : 'rgba(255, 220, 150, 0.32)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 24; i++) {
-    const ry = lakeTop + 10 + i * ((ph * 0.26) / 24);
-    const spread = 24 + i * 5;
-    const offset = Math.sin(t * 0.003 + i) * 14;
-    ctx.beginPath();
-    ctx.moveTo(celX - spread + offset, ry);
-    ctx.lineTo(celX + spread + offset, ry);
-    ctx.stroke();
+  // Real City HD Video / Real City Skyline / Nano Banana AI Scene Layer
+  if (mediaFadeAlpha > 0) {
+    ctx.save();
+    ctx.globalAlpha = mediaFadeAlpha;
+    if (hasLiveVideo) {
+      drawCoverMediaInPortal(
+        portalVideo,
+        portalVideo.videoWidth,
+        portalVideo.videoHeight,
+        px,
+        py,
+        pw,
+        ph,
+        0
+      );
+    } else if (hasLiveImage) {
+      drawCoverMediaInPortal(
+        activePortalImage,
+        activePortalImage.naturalWidth,
+        activePortalImage.naturalHeight,
+        px,
+        py,
+        pw,
+        ph,
+        t
+      );
+    }
+    drawPortalAtmosphericGrade(
+      px,
+      py,
+      pw,
+      ph,
+      cond,
+      isNight,
+      isSunset,
+      t,
+      portalMedia.source === 'nano-banana'
+    );
+    ctx.restore();
   }
 
   // Weather Particles inside Portal

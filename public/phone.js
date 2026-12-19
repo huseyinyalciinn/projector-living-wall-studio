@@ -18,6 +18,10 @@ const gyroBtn = document.getElementById('gyroBtn');
 const hitFeedback = document.getElementById('hitFeedback');
 const micSyncBtn = document.getElementById('micSyncBtn');
 const phoneNotice = document.getElementById('phoneNotice');
+const nanoBananaBtn = document.getElementById('nanoBananaBtn');
+const apiKeyDrawer = document.getElementById('apiKeyDrawer');
+const geminiKeyInput = document.getElementById('geminiKeyInput');
+const saveKeyAndGenBtn = document.getElementById('saveKeyAndGenBtn');
 
 let noticeTimer = null;
 function showNotice(text, durationMs = 6000) {
@@ -40,8 +44,17 @@ let appState = {
   visualizerPreset: 0,
   visualizerBeatStyle: 0,
   portalWeatherOverride: 'live',
+  portalMediaMode: 'live',
   showQrCorner: true
 };
+
+let nanoBananaInfo = {
+  available: false,
+  dailyUsed: 0,
+  dailyLimit: 10,
+  dailyRemaining: 10
+};
+let aiBusy = false;
 
 let selectedColor = '#00F5D4';
 let useNeon = true;
@@ -100,6 +113,20 @@ function syncUi() {
   document.querySelectorAll('[data-wx]').forEach((b) => {
     b.classList.toggle('active', b.dataset.wx === appState.portalWeatherOverride);
   });
+  document.querySelectorAll('[data-pmedia]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.pmedia === appState.portalMediaMode);
+  });
+  if (nanoBananaBtn) {
+    nanoBananaBtn.disabled = aiBusy;
+    nanoBananaBtn.classList.toggle('active', appState.portalMediaMode === 'ai' || !aiBusy);
+    if (aiBusy) {
+      nanoBananaBtn.textContent = '🍌 Nano Banana sahneyi çiziyor (~5 sn)...';
+    } else if (nanoBananaInfo.available) {
+      nanoBananaBtn.textContent = `🍌 Nano Banana AI Sahne Üret (${nanoBananaInfo.dailyRemaining}/${nanoBananaInfo.dailyLimit} hak)`;
+    } else {
+      nanoBananaBtn.textContent = '🍌 Nano Banana AI Sahne (.env Anahtarı Gerekir)';
+    }
+  }
 }
 
 // Mode & Scene Listeners
@@ -140,6 +167,54 @@ document.querySelectorAll('[data-wx]').forEach((btn) => {
     sendWs({ type: 'update_state', portalWeatherOverride: btn.dataset.wx });
   });
 });
+
+document.querySelectorAll('[data-pmedia]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    sendWs({ type: 'update_state', portalMediaMode: btn.dataset.pmedia });
+  });
+});
+
+if (nanoBananaBtn) {
+  nanoBananaBtn.addEventListener('click', () => {
+    if (aiBusy) return;
+    if (!nanoBananaInfo.available && apiKeyDrawer) {
+      const open = apiKeyDrawer.style.display === 'flex';
+      apiKeyDrawer.style.display = open ? 'none' : 'flex';
+      if (!open) geminiKeyInput?.focus();
+      return;
+    }
+    sendWs({ type: 'generate_ai_scene' });
+  });
+}
+
+if (saveKeyAndGenBtn) {
+  saveKeyAndGenBtn.addEventListener('click', async () => {
+    const k = geminiKeyInput?.value?.trim() || '';
+    if (!k) {
+      showNotice('Lütfen Google AI Studio API anahtarını yapıştırın.');
+      return;
+    }
+    try {
+      const r = await fetch('/api/nano-banana/config-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: k })
+      });
+      const j = await r.json();
+      if (!j.ok) {
+        showNotice(j.message || 'Anahtar kaydedilemedi.');
+        return;
+      }
+      if (geminiKeyInput) geminiKeyInput.value = '';
+      if (apiKeyDrawer) apiKeyDrawer.style.display = 'none';
+      if (j.nanoBanana) nanoBananaInfo = { ...nanoBananaInfo, ...j.nanoBanana };
+      syncUi();
+      sendWs({ type: 'generate_ai_scene' });
+    } catch (err) {
+      showNotice('Anahtar kaydedilirken bağlantı hatası oluştu: ' + err.message);
+    }
+  });
+}
 
 document.querySelectorAll('[data-win]').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -450,10 +525,34 @@ function connect() {
       if (!nameInput.value) nameInput.value = myInfo.name;
       renderSwatches();
       appState = { ...appState, ...msg.state };
+      if (msg.nanoBanana) nanoBananaInfo = { ...nanoBananaInfo, ...msg.nanoBanana };
       syncUi();
     } else if (msg.type === 'state') {
       appState = { ...appState, ...msg.state };
       if (!appState.wordChallenge) secretWordBox.classList.remove('visible');
+      syncUi();
+    } else if (msg.type === 'portal_media') {
+      if (msg.nanoBanana) nanoBananaInfo = { ...nanoBananaInfo, ...msg.nanoBanana };
+      syncUi();
+    } else if (msg.type === 'ai_scene_status') {
+      if (msg.nanoBanana) nanoBananaInfo = { ...nanoBananaInfo, ...msg.nanoBanana };
+      if (msg.status === 'generating') {
+        aiBusy = true;
+        showNotice(`🍌 Nano Banana "${msg.city || 'Şehir'}" için anlık hava sahnesini oluşturuyor...`, 12000);
+      } else if (msg.status === 'done') {
+        aiBusy = false;
+        showNotice(
+          msg.cached
+            ? '⚡ Önbellekteki Nano Banana sahnesi anında yüklendi (0 TL harcandı)!'
+            : '✨ Yeni Nano Banana sinematik sahnesi duvara yansıtıldı ve önbelleğe alındı!'
+        );
+      } else if (msg.status === 'error') {
+        aiBusy = false;
+        if ((msg.code === 'NO_API_KEY' || msg.code === 'HTTP_400' || msg.code === 'HTTP_403') && apiKeyDrawer) {
+          apiKeyDrawer.style.display = 'flex';
+        }
+        showNotice(msg.message || 'Nano Banana sahnesi üretilemedi.');
+      }
       syncUi();
     } else if (msg.type === 'secret_word') {
       secretWordBox.textContent = `🎯 Çizeceğin Gizli Kelime: ${msg.word}`;

@@ -102,14 +102,15 @@
       font-weight: 600;
     }
 
-    #wxAttribution {
-      margin-top: 4px;
+    #wxAttribution, #mediaAttribution {
+      margin-top: 3px;
       font-size: 0.72rem;
       color: var(--muted);
       text-decoration: none;
       opacity: 0.78;
     }
-    #wxAttribution:hover, #wxAttribution:focus-visible {
+    #wxAttribution:hover, #wxAttribution:focus-visible,
+    #mediaAttribution:hover, #mediaAttribution:focus-visible {
       opacity: 1;
       text-decoration: underline;
     }
@@ -326,6 +327,7 @@
   <canvas id="stageCanvas"></canvas>
   <canvas id="drawCanvas"></canvas>
   <canvas id="fxCanvas"></canvas>
+  <video id="portalVideo" muted loop playsinline preload="auto" style="display:none;"></video>
 
   <div id="topHud">
     <div id="portalClockCard" class="hud-pill visible">
@@ -336,6 +338,7 @@
         <span id="wxText">İstanbul • 18°C • Açık</span>
       </div>
       <a id="wxAttribution" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a>
+      <a id="mediaAttribution" href="#" target="_blank" rel="noopener noreferrer" style="display:none;"></a>
     </div>
 
     <div id="challengeBanner" class="hud-pill">

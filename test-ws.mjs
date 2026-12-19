@@ -1,5 +1,5 @@
 // Self-contained test suite: spawns server.mjs on an ephemeral test port,
-// runs 13 HTTP/WebSocket/security scenarios, and stops the server cleanly.
+// runs 16 HTTP/WebSocket/security/FinOps scenarios, and stops the server cleanly.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -10,7 +10,15 @@ const BASE_PORT = Number(process.env.TEST_PORT || 3480);
 function startServer(port, extraEnv = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ['server.mjs'], {
-      env: { ...process.env, PORT: String(port), WEATHER_PROVIDER: 'off', ...extraEnv },
+      env: {
+        ...process.env,
+        PORT: String(port),
+        WEATHER_PROVIDER: 'off',
+        GEMINI_API_KEY: '',
+        GOOGLE_API_KEY: '',
+        PEXELS_API_KEY: '',
+        ...extraEnv
+      },
       stdio: ['ignore', 'pipe', 'pipe']
     });
 
@@ -24,7 +32,7 @@ function startServer(port, extraEnv = {}) {
         child.kill();
         reject(new Error(`Server startup timeout on port ${port}\n${stdout}\n${stderr}`));
       }
-    }, 6000);
+    }, 18000);
 
     child.stdout.on('data', (chunk) => {
       const text = chunk.toString();
@@ -276,6 +284,44 @@ try {
     attacker.send('x'.repeat(70 * 1024));
     const closeCode = await closed;
     assert.equal(closeCode, 1009);
+  });
+
+  await runCase('14. GET /api/portal-media respects WEATHER_PROVIDER=off and exposes safe Nano Banana status', async () => {
+    const res = await fetch(`${httpBase}/api/portal-media`);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.media.kind, 'procedural');
+    assert.equal(data.nanoBanana.available, false);
+    assert.equal(typeof data.nanoBanana.dailyLimit, 'number');
+  });
+
+  await runCase('15. GET /api/nano-banana/image rejects invalid and path-traversal hashes with 404', async () => {
+    const bad1 = await fetch(`${httpBase}/api/nano-banana/image/..%2Fserver.mjs`);
+    assert.equal(bad1.status, 404);
+    const bad2 = await fetch(`${httpBase}/api/nano-banana/image/not-a-valid-hex-hash`);
+    assert.equal(bad2.status, 404);
+  });
+
+  await runCase('16. portalMediaMode validation and graceful NO_API_KEY response on generate_ai_scene', async () => {
+    drawer.send(JSON.stringify({ type: 'update_state', portalMediaMode: 'invalid_mode' }));
+    drawer.send(JSON.stringify({ type: 'update_state', portalMediaMode: 'procedural' }));
+    const st = await wall.waitFor((m) => m.type === 'state' && m.state.portalMediaMode === 'procedural');
+    assert.equal(st.state.portalMediaMode, 'procedural');
+
+    drawer.send(JSON.stringify({ type: 'generate_ai_scene' }));
+    const aiErr = await drawer.waitFor((m) => m.type === 'ai_scene_status' && m.status === 'error');
+    assert.equal(aiErr.code, 'NO_API_KEY');
+  });
+
+  await runCase('17. POST /api/nano-banana/config-key rejects short/placeholder keys like "no" with HTTP 400', async () => {
+    const res = await fetch(`${httpBase}/api/nano-banana/config-key`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey: 'no' })
+    });
+    assert.equal(res.status, 400);
+    const data = await res.json();
+    assert.equal(data.ok, false);
   });
 } finally {
   for (const s of sockets) {

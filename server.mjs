@@ -5,9 +5,20 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
+import {
+  loadDotEnv,
+  getTimeBucket,
+  getNanoBananaStatus,
+  resolveLivePortalMedia,
+  generateNanoBananaScene,
+  readCachedNanoBananaImage,
+  saveLocalGeminiKey
+} from './portal-media.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+loadDotEnv(__dirname);
+
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT || 3080);
 let activePort = PORT;
@@ -18,6 +29,7 @@ const WINDOW_SCENE_COUNT = 5;
 const VISUALIZER_PRESET_COUNT = 4;
 const VISUALIZER_BEAT_STYLE_COUNT = 4;
 const VALID_WEATHER_OVERRIDES = new Set(['live', 'clear', 'rain', 'storm', 'snow']);
+const VALID_PORTAL_MEDIA_MODES = new Set(['live', 'procedural', 'ai']);
 const MAX_STROKES = 2500;
 const TRIM_STROKES = 2000;
 const MAX_WS_PAYLOAD = 64 * 1024; // 64 KB
@@ -94,9 +106,41 @@ const state = {
   visualizerBeatStyle: 0,
   portalCity: 'Istanbul',
   portalWeatherOverride: 'live', // 'live' | 'clear' | 'rain' | 'storm' | 'snow'
+  portalMediaMode: 'live', // 'live' ($0 web video/skyline) | 'procedural' | 'ai' (Nano Banana)
   showQrCorner: true,
   wordChallenge: null // { word, drawerId, drawerName, masked }
 };
+
+let currentPortalMedia = {
+  kind: 'procedural',
+  url: '',
+  source: 'procedural',
+  attribution: '',
+  attributionUrl: '',
+  city: 'Istanbul',
+  condition: 'clear',
+  timeBucket: getTimeBucket(),
+  cached: false
+};
+
+function getEffectivePortalCondition() {
+  return state.portalWeatherOverride && state.portalWeatherOverride !== 'live'
+    ? state.portalWeatherOverride
+    : weatherCache.condition || 'clear';
+}
+
+async function refreshPortalMedia() {
+  const media = await resolveLivePortalMedia({
+    rootDir: __dirname,
+    cityQuery: state.portalCity,
+    condition: getEffectivePortalCondition(),
+    timeBucket: getTimeBucket(),
+    weatherProvider: WEATHER_PROVIDER,
+    mediaMode: state.portalMediaMode
+  });
+  currentPortalMedia = media;
+  return media;
+}
 
 let strokes = []; // Max MAX_STROKES (2500) strokes/stamps in memory
 let nextColorIdx = 0;
@@ -245,7 +289,106 @@ const server = http.createServer(async (req, res) => {
       const phoneUrl = `http://${lanIp}:${activePort}/phone`;
       const wallUrl = `http://${lanIp}:${activePort}/`;
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ lanIp, port: activePort, phoneUrl, wallUrl, weatherProvider: WEATHER_PROVIDER, state }));
+      res.end(
+        JSON.stringify({
+          lanIp,
+          port: activePort,
+          phoneUrl,
+          wallUrl,
+          weatherProvider: WEATHER_PROVIDER,
+          nanoBanana: getNanoBananaStatus(__dirname),
+          portalMedia: currentPortalMedia,
+          state: getPublicState()
+        })
+      );
+      return;
+    }
+
+    if (url.pathname === '/api/portal-media') {
+      const media = await refreshPortalMedia();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ media, nanoBanana: getNanoBananaStatus(__dirname) }));
+      return;
+    }
+
+    if (url.pathname.startsWith('/api/nano-banana/image/')) {
+      const hash = url.pathname.slice('/api/nano-banana/image/'.length);
+      const cached = readCachedNanoBananaImage(__dirname, hash);
+      if (!cached) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Not found');
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': cached.mimeType,
+        'Cache-Control': 'public, max-age=86400'
+      });
+      fs.createReadStream(cached.filePath).pipe(res);
+      return;
+    }
+
+    if (url.pathname === '/api/nano-banana/config-key' && req.method === 'POST') {
+      const remoteIp = String(req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+      const isLocalOrLan =
+        remoteIp === '127.0.0.1' ||
+        remoteIp === '::1' ||
+        remoteIp.startsWith('192.168.') ||
+        remoteIp.startsWith('10.') ||
+        /^172\.(1[6-9]|2\d|3[0-1])\./.test(remoteIp);
+      if (!isLocalOrLan) {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, message: 'Yalnızca yerel ağdan yapılandırılabilir.' }));
+        return;
+      }
+      let body = '';
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 4096) break;
+      }
+      let parsed = {};
+      try {
+        parsed = JSON.parse(body || '{}');
+      } catch {}
+      const saved = saveLocalGeminiKey(__dirname, parsed.apiKey);
+      if (saved.ok) {
+        broadcast({ type: 'portal_media', nanoBanana: saved.nanoBanana });
+      }
+      res.writeHead(saved.ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(saved));
+      return;
+    }
+
+    if (url.pathname === '/api/nano-banana/generate' && req.method === 'POST') {
+      broadcast({ type: 'ai_scene_status', status: 'generating', city: state.portalCity });
+      const result = await generateNanoBananaScene({
+        rootDir: __dirname,
+        cityQuery: state.portalCity,
+        condition: getEffectivePortalCondition(),
+        timeBucket: getTimeBucket()
+      });
+      if (result.ok) {
+        state.portalMediaMode = 'ai';
+        currentPortalMedia = result.media;
+        broadcast({ type: 'state', state: getPublicState() });
+        broadcast({ type: 'portal_media', media: result.media, nanoBanana: result.nanoBanana });
+        broadcast({
+          type: 'ai_scene_status',
+          status: 'done',
+          cached: result.cached,
+          nanoBanana: result.nanoBanana
+        });
+      } else {
+        broadcast({
+          type: 'ai_scene_status',
+          status: 'error',
+          code: result.code,
+          message: result.message,
+          nanoBanana: result.nanoBanana
+        });
+      }
+      const statusCode = result.ok ? 200 : result.code === 'DAILY_LIMIT_REACHED' ? 429 : 400;
+      res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(result));
       return;
     }
 
@@ -371,21 +514,30 @@ wss.on('connection', (ws) => {
           JSON.stringify({
             type: 'welcome',
             self: clientInfo,
-            state: {
-              ...state,
-              wordChallenge: state.wordChallenge
-                ? {
-                    drawerId: state.wordChallenge.drawerId,
-                    drawerName: state.wordChallenge.drawerName,
-                    masked: state.wordChallenge.masked
-                  }
-                : null
-            },
+            state: getPublicState(),
+            nanoBanana: getNanoBananaStatus(__dirname),
+            portalMedia: currentPortalMedia,
             players: getPlayersSnapshot(),
             strokes: clientInfo.role === 'wall' ? strokes : []
           })
         );
         broadcast({ type: 'players', players: getPlayersSnapshot() });
+        if (
+          clientInfo.role === 'wall' &&
+          WEATHER_PROVIDER !== 'off' &&
+          state.portalMediaMode !== 'procedural' &&
+          currentPortalMedia.kind === 'procedural'
+        ) {
+          refreshPortalMedia()
+            .then((media) => {
+              broadcast({
+                type: 'portal_media',
+                media,
+                nanoBanana: getNanoBananaStatus(__dirname)
+              });
+            })
+            .catch(() => {});
+        }
         break;
       }
 
@@ -420,15 +572,81 @@ wss.on('connection', (ws) => {
           if (v >= 0 && v < VISUALIZER_BEAT_STYLE_COUNT) state.visualizerBeatStyle = v;
         }
         if (typeof msg.showQrCorner === 'boolean') state.showQrCorner = msg.showQrCorner;
+        let portalChanged = false;
+        if (typeof msg.portalMediaMode === 'string' && VALID_PORTAL_MEDIA_MODES.has(msg.portalMediaMode)) {
+          if (state.portalMediaMode !== msg.portalMediaMode) {
+            state.portalMediaMode = msg.portalMediaMode;
+            portalChanged = true;
+          }
+        }
         if (typeof msg.portalWeatherOverride === 'string' && VALID_WEATHER_OVERRIDES.has(msg.portalWeatherOverride)) {
-          state.portalWeatherOverride = msg.portalWeatherOverride;
+          if (state.portalWeatherOverride !== msg.portalWeatherOverride) {
+            state.portalWeatherOverride = msg.portalWeatherOverride;
+            portalChanged = true;
+          }
         }
         if (typeof msg.portalCity === 'string' && msg.portalCity.trim()) {
-          state.portalCity = msg.portalCity.trim().slice(0, 30);
+          const nextCity = msg.portalCity.trim().slice(0, 30);
+          state.portalCity = nextCity;
+          portalChanged = true;
+          // Switch back to $0 live scene automatically when user picks a new city unless explicitly procedural
+          if (state.portalMediaMode === 'ai') state.portalMediaMode = 'live';
           const wx = await fetchLiveWeather(state.portalCity);
           broadcast({ type: 'weather', weather: wx }, null, 'wall');
         }
         broadcast({ type: 'state', state: getPublicState() });
+        if (portalChanged) {
+          const media = await refreshPortalMedia();
+          broadcast({
+            type: 'portal_media',
+            media,
+            nanoBanana: getNanoBananaStatus(__dirname)
+          });
+        }
+        break;
+      }
+
+      case 'generate_ai_scene': {
+        broadcast({ type: 'ai_scene_status', status: 'generating', city: state.portalCity });
+        const result = await generateNanoBananaScene({
+          rootDir: __dirname,
+          cityQuery: state.portalCity,
+          condition: getEffectivePortalCondition(),
+          timeBucket: getTimeBucket()
+        });
+        if (result.ok) {
+          state.portalMediaMode = 'ai';
+          currentPortalMedia = result.media;
+          broadcast({ type: 'state', state: getPublicState() });
+          broadcast({ type: 'portal_media', media: result.media, nanoBanana: result.nanoBanana });
+          broadcast({
+            type: 'ai_scene_status',
+            status: 'done',
+            cached: result.cached,
+            nanoBanana: result.nanoBanana
+          });
+        } else {
+          ws.send(
+            JSON.stringify({
+              type: 'ai_scene_status',
+              status: 'error',
+              code: result.code,
+              message: result.message,
+              nanoBanana: result.nanoBanana
+            })
+          );
+          broadcast(
+            {
+              type: 'ai_scene_status',
+              status: 'error',
+              code: result.code,
+              message: result.message,
+              nanoBanana: result.nanoBanana
+            },
+            null,
+            'wall'
+          );
+        }
         break;
       }
 

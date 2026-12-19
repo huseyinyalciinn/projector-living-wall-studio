@@ -30,7 +30,7 @@
 
 ## 🎮 İçindeki 5 İnteraktif Mod
 
-1. **🌌 Gerçek Zamanlı Yaşayan Duvar Portalı:** Seçtiğiniz şehrin anlık hava durumunu ve günün saatini çekerek kemerli dev bir duvar portalı içinde gece/gündüz, yağmur, fırtına, şimşek ve kar atmosferi oluşturur. `#000000` gerçek siyah çerçeve sayesinde karanlık odada yalnızca portal duvarda süzülür.
+1. **🌌 Gerçek Zamanlı Yaşayan Duvar Portalı (Hibrit Canlı Gerçek Video / Manzara + Nano Banana AI):** Seçtiğiniz şehrin (*İstanbul, Bingöl, Ankara, Tokyo, Reykjavik...*) anlık hava durumunun yanı sıra internetten otomatik olarak **o şehrin gerçek HD videolarını ve ikonik manzaralarını** çeker (kutudan çıktığı anda `$0` anahtarsız Wikimedia Commons HD `.webm` videoları & 1920p manzaraları, opsiyonel `$0` `PEXELS_API_KEY` ile 1080p stok videolar ve opsiyonel `GEMINI_API_KEY` ile SHA-256 disk önbellekli + günlük FinOps tavanlı **🍌 Nano Banana `gemini-nano-banana-2.1`** fotogerçekçi AI sahne üretimi). Üzerine 60 FPS cama süzülen yağmur damlaları, şimşek, kar ve Ken Burns kamera hareketi bindirerek `#000000` optik siyah kemer içinde duvarda süzülür.
 2. **🪟 Sahte Pencere Koleksiyonu:** *Cyberpunk Tokyo Yağmuru*, *İsviçre Alpleri Gece Treni*, *Uluslararası Uzay İstasyonu (ISS)*, *Akdeniz Gün Batımı* ve *Kuzey Işıkları Dağ Kulübesi*.
 3. **🎵 60 FPS Müzik Görselleştirici:** 4 farklı gerçek zamanlı shader sahnesi (*Warp Neon Tünel*, *Süpernova Mandala*, *Synthwave Ekolayzer*, *Parçacık Fırtınası*), 3 dahili sentezleyici ritim motoru ve canlı mikrofon FFT senkronu.
 4. **🎨 QR Kodlu Ortak Duvar Çizimi & "Çiz-Bil" Oyunu:** Duvardaki QR kodu okutan herkes kendi telefonundan aynı anda 100 inçlik duvara neon fırçalarla resim çizebilir veya Türkçe gizli kelimelerle **Çiz & Bil (Pictionary)** oynayabilir.

@@ -337,6 +337,24 @@
       <button type="button" class="scene-card" data-wx="storm">⛈️ Şimşek &amp; Fırtına</button>
       <button type="button" class="scene-card" data-wx="snow">❄️ Kar Yağışı</button>
     </div>
+
+    <div class="section-label">Görsel Sahne Motoru</div>
+    <div class="grid-2" id="portalMediaModes">
+      <button type="button" class="scene-card active" data-pmedia="live">🎬 Gerçek Şehir &amp; Video</button>
+      <button type="button" class="scene-card" data-pmedia="procedural">🌌 Klasik Vektör</button>
+    </div>
+    <button type="button" class="chip-btn active" id="nanoBananaBtn" style="padding:13px;font-size:0.9rem;text-align:center;">
+      🍌 Nano Banana ile Bu Şehri Sinematik Üret
+    </button>
+    <div id="apiKeyDrawer" style="display:none;flex-direction:column;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:14px;padding:12px;">
+      <div style="font-size:0.8rem;color:var(--muted);line-height:1.4;">
+        🔑 Nano Banana için Google AI Studio anahtarını bir kez yapıştır (yalnızca bilgisayarındaki yerel <code>.env</code> dosyasına kaydedilir):
+      </div>
+      <div class="row-input">
+        <input id="geminiKeyInput" type="password" autocomplete="off" placeholder="AIzaSy..." aria-label="Gemini API Anahtarı" />
+        <button type="button" class="chip-btn active" id="saveKeyAndGenBtn">Kaydet &amp; Üret</button>
+      </div>
+    </div>
   </section>
 
   <!-- 2. FAKE WINDOW PANEL -->

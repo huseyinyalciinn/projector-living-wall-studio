@@ -30,7 +30,7 @@
 
 ## 🎮 5 Interactive Modes
 
-1. **🌌 Real-Time Living Wall Portal** — Fetches live weather and time of day for your city to render day/night cycles, rain, lightning storms, and snowfall inside an arched wall portal. True-black (`#000000`) framing makes the portal float seamlessly on a dark room wall.
+1. **🌌 Real-Time Living Wall Portal (Hybrid Live HD Video / Skyline + Nano Banana AI)** — Pulls real-time city weather (Open-Meteo) **plus** real HD city videos and landmark skylines from the internet automatically (`$0` Wikimedia Commons HD `.webm` timelapses & 1920p skylines out-of-the-box, optional `$0` Pexels 1080p `.mp4` video loops via `PEXELS_API_KEY`, and optional BYOK **🍌 Nano Banana `gemini-nano-banana-2.1`** photorealistic AI scene generation with SHA-256 disk caching & daily FinOps limit via `GEMINI_API_KEY`), composited with 60 FPS rain droplets, lightning storms, snowfall, and 3D Ken Burns motion inside a `#000000` true-black arched portal.
 2. **🪟 Fake Window Collection** — Instant atmospheric views: *Cyberpunk Tokyo Rain*, *Swiss Alps Night Train*, *International Space Station (ISS)*, *Mediterranean Sunset*, and *Aurora Cabin*.
 3. **🎵 60 FPS Music Visualizer** — Four real-time shader scenes (*Warp Neon Tunnel*, *Supernova Mandala*, *Synthwave Equalizer*, *Particle Storm*), three built-in synth rhythm engines, and live microphone FFT sync.
 4. **🎨 QR Collaborative Wall Drawing & Pictionary** — Anyone in the room scans the wall QR code to draw simultaneously with neon brushes on the 100-inch wall or play multiplayer **Draw & Guess (Pictionary)**.

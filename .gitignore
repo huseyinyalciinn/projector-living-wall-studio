@@ -1,4 +1,5 @@
 node_modules/
+cache/
 # Local machine settings (projector IP etc.)
 projector.local.cmd
 .env
